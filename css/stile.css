@@ -150,24 +150,17 @@ button:disabled { opacity: .6; cursor: default; }
 .barra h1 { font-size: 22px; }
 .barra button, .barra a { width: 44px; height: 44px; color: var(--petrolio); display: flex; align-items: center; justify-content: center; }
 .ristorante { padding: 8px 24px calc(var(--sotto) + 28px); display: flex; flex-direction: column; gap: 22px; }
-.foto-modulo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.foto-modulo > * { position: relative; height: 104px; border-radius: 16px; overflow: hidden; background: var(--velo); }
+.foto-modulo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.foto-modulo > * { position: relative; height: 130px; border-radius: 16px; overflow: hidden; background: var(--velo); }
 .foto-modulo > :first-child { grid-column: 1 / -1; height: 190px; }
 .foto-modulo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .foto-modulo label { border: 1.5px dashed #7C909B; color: var(--petrolio); font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; cursor: pointer; }
 .foto-modulo label:focus-within { outline: 3px solid var(--giallo); outline-offset: 2px; }
 .foto-modulo input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.foto-modulo button { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.foto-modulo [data-togli] { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.foto-modulo [data-copertina] { position: absolute; left: 6px; right: 6px; bottom: 6px; min-height: 44px; padding: 0 8px; border-radius: 12px; background: rgb(255 255 255 / .94); color: var(--petrolio); font-size: 13px; font-weight: 600; }
+.foto-modulo [data-copertina][aria-pressed=true] { right: auto; padding: 0 14px; background: var(--petrolio); color: #fff; cursor: default; }
 .foto-modulo button .icona { width: 28px; height: 28px; padding: 5px; border-radius: 14px; background: #fff; color: var(--petrolio); stroke-width: 3; }
-.nome-luogo { position: relative; }
-.luoghi { position: absolute; z-index: 1; top: calc(100% + 6px); left: 0; right: 0; padding: 6px; border-radius: 22px; background: #fff; box-shadow: var(--bordo-vetro), var(--ombra); }
-.luoghi [role=option] { min-height: 52px; padding: 8px 14px; border-radius: 16px; cursor: pointer; }
-.luoghi [aria-selected=true], .luoghi [role=option]:active { background: var(--velo); }
-.luoghi b, .luoghi small { display: block; }
-.luoghi b { font-weight: 600; color: var(--petrolio); }
-.luoghi small { font-size: 13px; color: var(--tenue); }
-.luoghi p { padding: 10px 14px; color: var(--tenue); }
-.luoghi > a { display: block; padding: 6px 14px; font-size: 12px; color: var(--tenue); text-align: right; }
 .riquadro-voti { border-radius: 24px; overflow: hidden; }
 .riquadro-voti .voti { padding: 0 14px; }
 .riquadro-voti .voti > div:last-child { border: 0; }

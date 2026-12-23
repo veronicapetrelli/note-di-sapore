@@ -2,10 +2,9 @@ import * as dati from './dati.js';
 import { archivio, VOTI, media, piccola } from './dati.js';
 import { html, icona, logo, stella, stelle, numero, creaVoto, avvisa, chiedi } from './ui.js';
 import { preparaFoto } from './foto.js';
-import { suggerisciLuoghi } from './luoghi.js';
 
 const app = document.getElementById('app');
-const MAX_FOTO = 10;
+const MAX_FOTO = 5;
 let caricato = false;
 let recupero = dati.linkRecupero;
 let ordine = 'recenti';
@@ -326,15 +325,12 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
   let toccato = false;
   app.innerHTML = html`<header class="barra"><button type="button" id="indietro" aria-label="Indietro">${icona('indietro')}</button><h1>${r && r.stato === b.stato ? 'Modifica' : r ? 'Dai i voti' : provato ? 'Nuovo ristorante' : 'Da provare'}</h1></header>
   <form class="ristorante">
-    <div class="nome-luogo">
-      <label class="campo"><span>Nome del ristorante</span><input name="nome" required maxlength="120" autocomplete="off" placeholder="Scrivi il nome e la città" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="luoghi" value="${r?.nome ?? ''}"></label>
-      <div class="luoghi" id="luoghi" hidden></div>
-    </div>
+    <label class="campo"><span>Nome del ristorante</span><input name="nome" required maxlength="120" autocomplete="off" value="${r?.nome ?? ''}"></label>
     <label class="campo"><span>Posizione</span><input name="posizione" maxlength="500" autocomplete="off" placeholder="Indirizzo o link di Google Maps" value="${r?.posizione ?? ''}"></label>
     ${provato && html`<div class="riquadro-voti"><div class="voti">${VOTI.map(([c, n]) => html`<div><span>${n}</span><div data-voto="${c}"></div><output>${numero(b[c])}</output></div>`)}</div>
       <div class="complessivo"><span>Voto complessivo</span><output id="media"></output></div></div>
     <label class="campo"><span>Data della visita</span><input name="data_visita" type="date" value="${r?.data_visita ?? ''}"></label>
-    <div class="campo"><span>Foto</span><div class="foto-modulo"></div></div>`}
+    <div class="campo"><span>Foto (massimo ${MAX_FOTO})</span><div class="foto-modulo"></div></div>`}
     <label class="campo"><span>Note</span><textarea name="note" maxlength="5000" placeholder="${provato ? 'Cosa ti è piaciuto e cosa no' : 'Chi te l’ha consigliato, cosa vuoi assaggiare'}">${r?.note ?? ''}</textarea></label>
     ${provato && html`<div class="campo"><span>Raccolte</span><div class="etichette" id="raccolte"></div></div>`}
     <p class="errore" role="alert"></p>
@@ -346,10 +342,11 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
   const disegnaRaccolte = () => {
     $('#raccolte').innerHTML = html`${archivio.raccolte.map((x) => html`<button type="button" class="pillola" data-id="${x.id}" aria-pressed="${b.raccolte.has(x.id) ? 'true' : 'false'}">${x.nome}</button>`)}<button type="button" class="pillola nuova">+ Nuova</button>`;
   };
+  // La prima foto è la copertina: sceglierne un'altra la porta in cima.
   const disegnaFoto = () => {
     const zona = $('.foto-modulo');
     zona.querySelectorAll('img[src^=blob]').forEach((i) => URL.revokeObjectURL(i.src));
-    zona.innerHTML = html`${b.foto.map((x, i) => html`<div>${typeof x === 'string' ? immagine(i ? piccola(x) : x) : html`<img src="${URL.createObjectURL(x.piccola)}" alt="">`}<button type="button" data-togli="${i}" aria-label="Togli la foto ${i + 1}">${icona('chiudi', 28)}</button></div>`)}
+    zona.innerHTML = html`${b.foto.map((x, i) => html`<div>${typeof x === 'string' ? immagine(i ? piccola(x) : x) : html`<img src="${URL.createObjectURL(x.piccola)}" alt="">`}<button type="button" data-togli="${i}" aria-label="Togli la foto ${i + 1}">${icona('chiudi', 28)}</button><button type="button" data-copertina="${i}" aria-pressed="${i ? 'false' : 'true'}">${i ? 'Usa come copertina' : 'Copertina'}</button></div>`)}
       ${b.foto.length < MAX_FOTO && html`<label>${icona('foto', 28)}${b.foto.length ? 'Altra foto' : 'Aggiungi una foto'}<input type="file" accept="image/*" multiple></label>`}`;
     riempiFoto(zona);
   };
@@ -374,11 +371,13 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
       toccato = true;
     });
     $('.foto-modulo').addEventListener('click', (e) => {
-      const p = e.target.closest('[data-togli]');
-      if (!p) return;
-      b.foto.splice(Number(p.dataset.togli), 1);
+      const p = e.target.closest('button');
+      if (!p || p.dataset.copertina === '0') return;
+      const [scelta] = b.foto.splice(Number(p.dataset.togli ?? p.dataset.copertina), 1);
+      if (p.dataset.copertina) b.foto.unshift(scelta);
       toccato = true;
       disegnaFoto();
+      if (p.dataset.copertina) $('[data-copertina="0"]').focus();
     });
     $('.foto-modulo').addEventListener('change', async (e) => {
       const file = [...e.target.files];
@@ -391,7 +390,6 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
     });
     aggiornaMedia(); disegnaRaccolte(); disegnaFoto();
   }
-  suggerisciLuoghi(f.nome, $('#luoghi'), (l) => { f.nome.value = l.nome.slice(0, 120); f.posizione.value = l.posizione; toccato = true; });
   f.addEventListener('input', () => { toccato = true; });
   alClic('#indietro', async () => {
     if (!toccato || await chiedi({ titolo: 'Uscire senza salvare?', testo: 'Le modifiche andranno perse.', conferma: 'Esci', pericolo: true })) indietro();

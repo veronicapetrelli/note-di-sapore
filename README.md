@@ -19,7 +19,6 @@ La chiave `sb_publishable_` è fatta per stare nel codice pubblico. La chiave `s
 - **Pausa:** con il piano gratuito il progetto Supabase va in pausa dopo circa una settimana senza utilizzo. I dati restano e si riattiva dal pannello di Supabase.
 - **Copia dei dati:** il piano gratuito non fa backup. Dal profilo si scaricano voti e note in un file CSV, senza le foto.
 - **Email:** il servizio incluso in Supabase scrive solo ai membri del progetto. Per far registrare altre persone serve un servizio SMTP, da impostare in **Authentication > Emails**.
-- **Suggerimenti:** mentre si scrive il nome di un ristorante, il testo viene cercato su [Photon](https://photon.komoot.io), un servizio gratuito con i dati di [OpenStreetMap](https://www.openstreetmap.org/copyright) (licenza ODbL). Non serve una chiave, ma il servizio non garantisce di essere sempre disponibile: nome e posizione si possono sempre scrivere a mano.
 - **Privacy:** gli utenti non vedono i dati degli altri. Chi gestisce il progetto Supabase può invece accedere al database.
 
 ## File
