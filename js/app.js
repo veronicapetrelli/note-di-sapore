@@ -312,6 +312,8 @@ function apriFoto(percorso) {
 
 // ---- Nuovo ristorante e modifica
 
+// Un posto da provare ha una pagina più breve: nome, note e posizione.
+// Le foto e le raccolte che avesse già restano salvate anche se qui non si vedono.
 function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
   const b = {
     stato: stato ?? r?.stato ?? 'provato',
@@ -319,32 +321,23 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
     raccolte: new Set(r?.raccolte ?? (idRaccolta ? [idRaccolta] : [])),
     ...Object.fromEntries(VOTI.map(([c]) => [c, r?.[c] ?? null])),
   };
+  const provato = b.stato === 'provato';
   let toccato = false;
-  app.innerHTML = html`<header class="barra"><button type="button" id="indietro" aria-label="Indietro">${icona('indietro')}</button><h1>${r ? 'Modifica' : 'Nuovo ristorante'}</h1></header>
+  app.innerHTML = html`<header class="barra"><button type="button" id="indietro" aria-label="Indietro">${icona('indietro')}</button><h1>${r && r.stato === b.stato ? 'Modifica' : r ? 'Dai i voti' : provato ? 'Nuovo ristorante' : 'Da provare'}</h1></header>
   <form class="ristorante">
-    <div class="scelta" role="group" aria-label="L’hai già provato?"><button type="button" data-stato="provato">Già provato</button><button type="button" data-stato="da_provare">Da provare</button></div>
-    <div class="foto-modulo"></div>
+    ${provato && html`<div class="foto-modulo"></div>`}
     <label class="campo"><span>Nome del ristorante</span><input name="nome" required maxlength="120" autocomplete="off" value="${r?.nome ?? ''}"></label>
-    <div class="solo-provato">
-      <div class="riquadro-voti"><div class="voti">${VOTI.map(([c, n]) => html`<div><span>${n}</span><div data-voto="${c}"></div><output>${numero(b[c])}</output></div>`)}</div>
-        <div class="complessivo"><span>Voto complessivo</span><output id="media"></output></div></div>
-      <label class="campo"><span>Data della visita</span><input name="data_visita" type="date" value="${r?.data_visita ?? ''}"></label>
-    </div>
-    <p class="promemoria">Lo trovi in “Da provare”. I voti li aggiungi dopo la visita.</p>
-    <label class="campo"><span>Note</span><textarea name="note" maxlength="5000">${r?.note ?? ''}</textarea></label>
-    <div class="campo"><span>Raccolte</span><div class="etichette" id="raccolte"></div></div>
+    ${provato && html`<div class="riquadro-voti"><div class="voti">${VOTI.map(([c, n]) => html`<div><span>${n}</span><div data-voto="${c}"></div><output>${numero(b[c])}</output></div>`)}</div>
+      <div class="complessivo"><span>Voto complessivo</span><output id="media"></output></div></div>
+    <label class="campo"><span>Data della visita</span><input name="data_visita" type="date" value="${r?.data_visita ?? ''}"></label>`}
+    <label class="campo"><span>Note</span><textarea name="note" maxlength="5000" placeholder="${provato ? 'Cosa ti è piaciuto e cosa no' : 'Chi te l’ha consigliato, cosa vuoi assaggiare'}">${r?.note ?? ''}</textarea></label>
+    ${provato && html`<div class="campo"><span>Raccolte</span><div class="etichette" id="raccolte"></div></div>`}
     <label class="campo"><span>Posizione</span><input name="posizione" maxlength="500" autocomplete="off" placeholder="Indirizzo o link di Google Maps" value="${r?.posizione ?? ''}"></label>
     <p class="errore" role="alert"></p>
     <button type="submit" class="primario">Salva</button>
   </form>`;
   const f = $('form'), errore = $('.errore'), salva = $('[type=submit]');
 
-  const aggiornaStato = () => {
-    app.querySelectorAll('[data-stato]').forEach((p) => p.setAttribute('aria-pressed', p.dataset.stato === b.stato));
-    $('.solo-provato').hidden = b.stato !== 'provato';
-    $('.promemoria').hidden = b.stato === 'provato';
-    f.note.placeholder = b.stato === 'provato' ? 'Cosa ti è piaciuto e cosa no' : 'Chi te l’ha consigliato, cosa vuoi assaggiare';
-  };
   const aggiornaMedia = () => { $('#media').textContent = numero(media(b)); };
   const disegnaRaccolte = () => {
     $('#raccolte').innerHTML = html`${archivio.raccolte.map((x) => html`<button type="button" class="pillola" data-id="${x.id}" aria-pressed="${b.raccolte.has(x.id) ? 'true' : 'false'}">${x.nome}</button>`)}<button type="button" class="pillola nuova">+ Nuova</button>`;
@@ -357,41 +350,43 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
     riempiFoto(zona);
   };
 
-  VOTI.forEach(([c, n]) => {
-    const el = $(`[data-voto=${c}]`);
-    creaVoto(el, n, b[c], (v) => { b[c] = v; toccato = true; el.nextElementSibling.textContent = numero(v); aggiornaMedia(); });
-  });
-  app.querySelectorAll('[data-stato]').forEach((p) => p.addEventListener('click', () => { b.stato = p.dataset.stato; toccato = true; aggiornaStato(); }));
-  $('#raccolte').addEventListener('click', async (e) => {
-    const p = e.target.closest('button');
-    if (!p) return;
-    if (p.dataset.id) {
-      if (!b.raccolte.delete(p.dataset.id)) b.raccolte.add(p.dataset.id);
-      p.setAttribute('aria-pressed', b.raccolte.has(p.dataset.id));
-    } else {
-      const nuova = await chiediRaccolta();
-      if (!nuova) return;
-      b.raccolte.add(nuova.id);
-      disegnaRaccolte();
-    }
-    toccato = true;
-  });
-  $('.foto-modulo').addEventListener('click', (e) => {
-    const p = e.target.closest('[data-togli]');
-    if (!p) return;
-    b.foto.splice(Number(p.dataset.togli), 1);
-    toccato = true;
-    disegnaFoto();
-  });
-  $('.foto-modulo').addEventListener('change', async (e) => {
-    const file = [...e.target.files];
-    if (file.length > MAX_FOTO - b.foto.length) avvisa(`Puoi salvare al massimo ${MAX_FOTO} foto per ristorante.`);
-    toccato = true;
-    await lavora(salva, async () => {
-      try { for (const x of file.slice(0, MAX_FOTO - b.foto.length)) b.foto.push(await preparaFoto(x)); }
-      finally { if (f.isConnected) disegnaFoto(); }
-    }, errore);
-  });
+  if (provato) {
+    VOTI.forEach(([c, n]) => {
+      const el = $(`[data-voto=${c}]`);
+      creaVoto(el, n, b[c], (v) => { b[c] = v; toccato = true; el.nextElementSibling.textContent = numero(v); aggiornaMedia(); });
+    });
+    $('#raccolte').addEventListener('click', async (e) => {
+      const p = e.target.closest('button');
+      if (!p) return;
+      if (p.dataset.id) {
+        if (!b.raccolte.delete(p.dataset.id)) b.raccolte.add(p.dataset.id);
+        p.setAttribute('aria-pressed', b.raccolte.has(p.dataset.id));
+      } else {
+        const nuova = await chiediRaccolta();
+        if (!nuova) return;
+        b.raccolte.add(nuova.id);
+        disegnaRaccolte();
+      }
+      toccato = true;
+    });
+    $('.foto-modulo').addEventListener('click', (e) => {
+      const p = e.target.closest('[data-togli]');
+      if (!p) return;
+      b.foto.splice(Number(p.dataset.togli), 1);
+      toccato = true;
+      disegnaFoto();
+    });
+    $('.foto-modulo').addEventListener('change', async (e) => {
+      const file = [...e.target.files];
+      if (file.length > MAX_FOTO - b.foto.length) avvisa(`Puoi salvare al massimo ${MAX_FOTO} foto per ristorante.`);
+      toccato = true;
+      await lavora(salva, async () => {
+        try { for (const x of file.slice(0, MAX_FOTO - b.foto.length)) b.foto.push(await preparaFoto(x)); }
+        finally { if (f.isConnected) disegnaFoto(); }
+      }, errore);
+    });
+    aggiornaMedia(); disegnaRaccolte(); disegnaFoto();
+  }
   f.addEventListener('input', () => { toccato = true; });
   alClic('#indietro', async () => {
     if (!toccato || await chiedi({ titolo: 'Uscire senza salvare?', testo: 'Le modifiche andranno perse.', conferma: 'Esci', pericolo: true })) indietro();
@@ -401,7 +396,6 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
     lavora(salva, async () => {
       salva.textContent = 'Salvo…';
       try {
-        const provato = b.stato === 'provato';
         const esistenti = new Set(archivio.raccolte.map((x) => x.id));
         const riga = {
           nome: f.nome.value.trim(), stato: b.stato, note: f.note.value.trim(), posizione: f.posizione.value.trim(),
@@ -418,7 +412,6 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
       } finally { salva.textContent = 'Salva'; }
     }, errore);
   });
-  aggiornaStato(); aggiornaMedia(); disegnaRaccolte(); disegnaFoto();
 }
 
 // ---- Profilo
