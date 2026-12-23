@@ -51,7 +51,7 @@ button:disabled { opacity: .6; cursor: default; }
 .accesso-testa { background: var(--petrolio); color: #fff; padding: calc(var(--sopra) + 48px) 24px 36px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .accesso-testa h1 { color: #fff; font-size: 38px; }
 .accesso-testa p { color: #D5E3E9; }
-.logo { width: 104px; height: 104px; }
+.logo { width: 148px; height: auto; margin-bottom: 4px; }
 .modulo { flex: 1; padding: 28px 24px calc(var(--sotto) + 24px); display: flex; flex-direction: column; gap: 16px; }
 .modulo .destra { align-self: flex-end; margin: -10px 0; font-weight: 500; }
 .modulo .fondo { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 6px; }

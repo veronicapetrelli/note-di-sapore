@@ -41,7 +41,7 @@ const DISEGNI = {
 export const icona = (nome, misura = 24) => new Html(
   `<svg class="icona" aria-hidden="true" width="${misura}" height="${misura}" viewBox="0 0 24 24">${DISEGNI[nome]}</svg>`);
 
-export const logo = () => new Html(`<svg class="logo" aria-hidden="true" viewBox="0 0 96 96" fill="none"><ellipse cx="35" cy="69" rx="21" ry="15.5" transform="rotate(-24 35 69)" fill="#fff"/><ellipse cx="33" cy="68" rx="11.5" ry="7" transform="rotate(-24 33 68)" fill="#F2C14E"/><path d="M53 62V14M53 14c4 14 24 13 21 34" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`);
+export const logo = () => new Html('<img class="logo" src="icone/logo-chiaro.png" alt="" width="480" height="450">');
 
 const STELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z"/></svg>';
 export const stella = () => new Html(`<span class="stella">${STELLA}</span>`);
