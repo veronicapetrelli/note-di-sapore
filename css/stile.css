@@ -75,9 +75,12 @@ button:disabled { opacity: .6; cursor: default; }
 .ricerca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 16px; color: var(--testo); -webkit-appearance: none; appearance: none; }
 .elenco { padding: 0 24px; display: flex; flex-direction: column; gap: 10px; }
 .elenco.staccato { padding-top: 20px; }
-.ordina { position: relative; display: flex; align-items: center; color: var(--petrolio); }
-.ordina select { min-height: 44px; padding: 0 38px 0 16px; border: 1px solid var(--petrolio); border-radius: 22px; background: #fff; color: inherit; font: 600 16px/1.2 Inter, sans-serif; -webkit-appearance: none; appearance: none; cursor: pointer; }
-.ordina .icona { position: absolute; right: 14px; pointer-events: none; }
+/* La tendina vera è invisibile sopra la pillola: con un testo sotto i 16px l'iPhone ingrandirebbe la pagina. */
+.ordina { position: relative; min-height: 44px; display: flex; align-items: center; }
+.ordina select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.ordina span { --vetro: rgb(255 255 255 / .32); height: 32px; padding: 0 10px 0 13px; border-radius: 16px; background: var(--vetro); -webkit-backdrop-filter: var(--sfoca); backdrop-filter: var(--sfoca); box-shadow: var(--bordo-vetro), 0 2px 8px rgb(14 48 62 / .1); color: var(--petrolio); font-size: 13px; display: flex; align-items: center; gap: 5px; }
+.ordina b { font-weight: 600; }
+.ordina select:focus-visible + span { outline: 3px solid var(--giallo); outline-offset: 2px; }
 .pillola { min-height: 44px; max-width: 100%; padding: 6px 16px; border-radius: 22px; border: 1px solid var(--petrolio); background: #fff; color: var(--petrolio); font-size: 14px; font-weight: 600; }
 .pillola[aria-pressed="true"] { background: var(--petrolio); color: #fff; }
 .pillola.nuova { border-style: dashed; }
@@ -208,5 +211,5 @@ dialog.visore { max-width: none; max-height: none; width: 100%; height: 100%; pa
 #avviso { position: fixed; z-index: 3; left: 50%; bottom: calc(max(var(--sotto), 14px) + 84px); transform: translate(-50%, 12px); width: max-content; max-width: min(calc(100% - 40px), 480px); padding: 12px 18px; border-radius: 24px; background: rgb(22 34 44 / .82); color: #fff; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 #avviso.visibile { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { #avviso, .menu a, .tondo, .scheda { transition: none; } }
-@media (prefers-reduced-transparency: reduce) { :root { --vetro: #fff; --sfoca: none; } dialog { --vetro: #fff; } #avviso { background: var(--testo); } }
+@media (prefers-reduced-transparency: reduce) { :root { --vetro: #fff; --sfoca: none; } dialog, .ordina span { --vetro: #fff; } #avviso { background: var(--testo); } }
 @media (max-width: 360px) { .stelle-voto { --lato: 24px; } .riquadro-voti .voti > div { gap: 8px; } .riquadro-voti .voti output { width: 32px; } }

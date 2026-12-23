@@ -193,13 +193,17 @@ function ordinati(elenco) {
   const recenti = (a, b) => giorno(b.visite[0]).localeCompare(giorno(a.visite[0])) || b.visite[0].aggiunto_il.localeCompare(a.visite[0].aggiunto_il);
   return [...elenco].sort((a, b) => (ordine === 'voto' && (b.voto ?? -1) - (a.voto ?? -1)) || recenti(a, b));
 }
-const sceltaOrdine = () => html`<label class="ordina"><select aria-label="Ordina i ristoranti">
-  ${[['recenti', 'Più recente'], ['voto', 'Voto più alto']].map(([v, n]) => html`<option value="${v}" ${v === ordine && html`selected`}>${n}</option>`)}</select>${icona('giu', 16)}</label>`;
-function attivaOrdine() {
+const ORDINI = { recenti: 'Più recente', voto: 'Voto più alto' };
+const sceltaOrdine = () => html`<div class="ordina"><select aria-label="Ordina i ristoranti">
+  ${Object.entries(ORDINI).map(([v, n]) => html`<option value="${v}" ${v === ordine && html`selected`}>${n}</option>`)}</select>
+  <span aria-hidden="true"><b>${ORDINI[ordine]}</b>${icona('giu', 14)}</span></div>`;
+// Cambia solo l'elenco. La tendina non va ricreata né rimessa a fuoco: su iPhone si riaprirebbe da sola.
+function attivaOrdine(elenco) {
   $('.ordina select')?.addEventListener('change', (e) => {
     ordine = e.target.value;
-    mostra(true);
-    $('.ordina select').focus({ preventScroll: true });
+    $('.ordina b').textContent = ORDINI[ordine];
+    $('#elenco').innerHTML = html`${ordinati(elenco).map(scheda)}`;
+    riempiFoto($('#elenco'));
   });
 }
 
@@ -226,12 +230,12 @@ function home() {
   app.innerHTML = html`<main class="pagina">
     ${testata(nome ? `Ciao, ${nome}` : 'Ciao', 'Dove hai mangiato di buono?')}
     ${casella('Cerca un ristorante')}<div id="risultati" hidden></div><div id="contenuto">
-    ${tutti.length ? html`<div class="titolo-sezione"><h2>I tuoi ristoranti</h2>${sceltaOrdine()}</div><div class="elenco">${tutti.map(scheda)}</div>`
+    ${tutti.length ? html`<div class="titolo-sezione"><h2>I tuoi ristoranti</h2>${sceltaOrdine()}</div><div class="elenco" id="elenco">${tutti.map(scheda)}</div>`
       : html`<div class="vuoto"><p>${attesa ? 'Non hai ancora dato voti.' : 'Il tuo diario è ancora vuoto.'} Aggiungi il primo ristorante che hai provato.</p><a class="primario" href="#/nuovo">${icona('piu', 20)}Aggiungi ristorante</a></div>`}
     ${archivio.raccolte.length > 0 && html`<div class="titolo-sezione"><h2>Le tue raccolte</h2><a href="#/raccolte">Vedi tutte${icona('avanti', 16)}</a></div><div class="striscia">${archivio.raccolte.map(tessera)}</div>`}
     </div></main>${menu('Home')}`;
   attivaRicerca(luoghi());
-  attivaOrdine();
+  attivaOrdine(tutti);
 }
 
 function raccolte() {
@@ -252,11 +256,11 @@ function raccolta(id) {
       <a class="tondo sinistra" href="#/raccolte" aria-label="Torna alle raccolte">${icona('indietro', 22)}</a>
       <button class="tondo destra" id="rinomina" aria-label="Cambia nome">${icona('modifica', 20)}</button></div>
     <header class="testata compatta"><h1>${r.nome}</h1><p class="tenue">${conta(dentro.length)}</p></header>
-    ${dentro.length ? html`<div class="titolo-sezione"><h2>Ristoranti</h2>${sceltaOrdine()}</div><div class="elenco">${ordinati(dentro).map(scheda)}</div>`
+    ${dentro.length ? html`<div class="titolo-sezione"><h2>Ristoranti</h2>${sceltaOrdine()}</div><div class="elenco" id="elenco">${ordinati(dentro).map(scheda)}</div>`
       : html`<div class="vuoto"><p>Qui non c’è ancora nessun ristorante.</p><a class="primario" href="#/nuovo/raccolta/${id}">${icona('piu', 20)}Aggiungi ristorante</a></div>`}
     <div class="elenco staccato"><button class="testuale rosso" id="elimina">${icona('cestino', 20)}Elimina raccolta</button></div>
     </main>${menu('Raccolte')}`;
-  attivaOrdine();
+  attivaOrdine(dentro);
   alClic('#rinomina', async (e) => {
     const nome = await chiedi({ titolo: 'Cambia nome', conferma: 'Salva', campo: { etichetta: 'Nome della raccolta', valore: r.nome } });
     if (nome) await lavora(e.target.closest('button'), async () => { await dati.rinominaRaccolta(id, nome); mostra(true); });
