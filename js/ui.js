@@ -26,6 +26,7 @@ const DISEGNI = {
   cerca: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   indietro: '<path d="M15 5l-7 7 7 7"/>',
   avanti: '<path d="M9 5l7 7-7 7"/>',
+  giu: '<path d="M5 9l7 7 7-7"/>',
   luogo: '<path d="M12 21c5-6 7-9 7-12a7 7 0 0 0-14 0c0 3 2 6 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
   foto: '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',
   modifica: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>',

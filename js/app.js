@@ -188,19 +188,19 @@ function attivaRicerca(elenco, disegna = scheda) {
   });
 }
 
+// "Più recente" guarda la data dell'ultima visita; se manca, quella in cui è stata salvata.
 function ordinati(elenco) {
-  if (ordine !== 'voto') return elenco;
-  return [...elenco].sort((a, b) => (b.voto ?? -1) - (a.voto ?? -1));
+  const recenti = (a, b) => giorno(b.visite[0]).localeCompare(giorno(a.visite[0])) || b.visite[0].aggiunto_il.localeCompare(a.visite[0].aggiunto_il);
+  return [...elenco].sort((a, b) => (ordine === 'voto' && (b.voto ?? -1) - (a.voto ?? -1)) || recenti(a, b));
 }
-const sceltaOrdine = (classe = '') => html`<div class="ordina ${classe}" role="group" aria-label="Ordina">
-  <button class="pillola" data-ordine="recenti" aria-pressed="${ordine === 'recenti' ? 'true' : 'false'}">Più recenti</button>
-  <button class="pillola" data-ordine="voto" aria-pressed="${ordine === 'voto' ? 'true' : 'false'}">Voto più alto</button></div>`;
+const sceltaOrdine = () => html`<label class="ordina"><select aria-label="Ordina i ristoranti">
+  ${[['recenti', 'Più recente'], ['voto', 'Voto più alto']].map(([v, n]) => html`<option value="${v}" ${v === ordine && html`selected`}>${n}</option>`)}</select>${icona('giu', 16)}</label>`;
 function attivaOrdine() {
-  app.querySelectorAll('[data-ordine]').forEach((b) => b.addEventListener('click', () => {
-    ordine = b.dataset.ordine;
+  $('.ordina select')?.addEventListener('change', (e) => {
+    ordine = e.target.value;
     mostra(true);
-    $(`[data-ordine=${ordine}]`).focus({ preventScroll: true });
-  }));
+    $('.ordina select').focus({ preventScroll: true });
+  });
 }
 
 function tessera(r) {
@@ -221,23 +221,16 @@ async function chiediRaccolta() {
 
 function home() {
   const nome = archivio.utente.user_metadata?.nome;
-  const recenti = provati().slice(0, 3);
+  const tutti = ordinati(provati());
   const attesa = daProvareTutti().length;
   app.innerHTML = html`<main class="pagina">
     ${testata(nome ? `Ciao, ${nome}` : 'Ciao', 'Dove hai mangiato di buono?')}
     ${casella('Cerca un ristorante')}<div id="risultati" hidden></div><div id="contenuto">
-    ${recenti.length ? html`<div class="titolo-sezione"><h2>Recenti</h2><a href="#/ristoranti">Vedi tutti${icona('avanti', 16)}</a></div><div class="elenco">${recenti.map(scheda)}</div>`
+    ${tutti.length ? html`<div class="titolo-sezione"><h2>I tuoi ristoranti</h2>${sceltaOrdine()}</div><div class="elenco">${tutti.map(scheda)}</div>`
       : html`<div class="vuoto"><p>${attesa ? 'Non hai ancora dato voti.' : 'Il tuo diario è ancora vuoto.'} Aggiungi il primo ristorante che hai provato.</p><a class="primario" href="#/nuovo">${icona('piu', 20)}Aggiungi ristorante</a></div>`}
     ${archivio.raccolte.length > 0 && html`<div class="titolo-sezione"><h2>Le tue raccolte</h2><a href="#/raccolte">Vedi tutte${icona('avanti', 16)}</a></div><div class="striscia">${archivio.raccolte.map(tessera)}</div>`}
     </div></main>${menu('Home')}`;
   attivaRicerca(luoghi());
-}
-
-function ristoranti() {
-  app.innerHTML = html`<main class="pagina">${testata('Ristoranti', 'Tutti quelli che hai provato')}
-    ${casella('Cerca un ristorante')}<div id="risultati" hidden></div><div id="contenuto">
-    ${sceltaOrdine('sopra')}<div class="elenco staccato">${ordinati(provati()).map(scheda)}</div></div></main>${menu('Home')}`;
-  attivaRicerca(provati());
   attivaOrdine();
 }
 
@@ -259,7 +252,7 @@ function raccolta(id) {
       <a class="tondo sinistra" href="#/raccolte" aria-label="Torna alle raccolte">${icona('indietro', 22)}</a>
       <button class="tondo destra" id="rinomina" aria-label="Cambia nome">${icona('modifica', 20)}</button></div>
     <header class="testata compatta"><h1>${r.nome}</h1><p class="tenue">${conta(dentro.length)}</p></header>
-    ${dentro.length ? html`${sceltaOrdine()}<div class="elenco">${ordinati(dentro).map(scheda)}</div>`
+    ${dentro.length ? html`<div class="titolo-sezione"><h2>Ristoranti</h2>${sceltaOrdine()}</div><div class="elenco">${ordinati(dentro).map(scheda)}</div>`
       : html`<div class="vuoto"><p>Qui non c’è ancora nessun ristorante.</p><a class="primario" href="#/nuovo/raccolta/${id}">${icona('piu', 20)}Aggiungi ristorante</a></div>`}
     <div class="elenco staccato"><button class="testuale rosso" id="elimina">${icona('cestino', 20)}Elimina raccolta</button></div>
     </main>${menu('Raccolte')}`;
@@ -603,7 +596,7 @@ let passi = 0;
 const indietro = () => { if (passi > 0) { passi -= 2; history.back(); } else sostituisci('#/'); };
 
 const PAGINE = {
-  '': home, ristoranti, raccolte, raccolta, 'da-provare': daProvare, profilo, 'cambia-password': cambiaPassword, ristorante, visita: dettaglio,
+  '': home, raccolte, raccolta, 'da-provare': daProvare, profilo, 'cambia-password': cambiaPassword, ristorante, visita: dettaglio,
   nuovo: (tipo, id) => {
     const luogo = tipo === 'visita' && luoghi().find((l) => l.stato === 'provato' && l.visite.some((v) => v.id === id));
     if (tipo === 'visita' && !luogo) return sostituisci('#/');
