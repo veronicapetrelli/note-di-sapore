@@ -1,0 +1,14 @@
+{
+  "name": "Note di sapore",
+  "short_name": "Note di sapore",
+  "description": "Il tuo diario dei ristoranti",
+  "lang": "it",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0E4459",
+  "theme_color": "#0E4459",
+  "icons": [
+    { "src": "icone/icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone/icona-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -1,0 +1,508 @@
+import * as dati from './dati.js';
+import { archivio, VOTI, media, piccola } from './dati.js';
+import { html, icona, logo, stella, stelle, numero, creaVoto, avvisa, chiedi } from './ui.js';
+import { preparaFoto } from './foto.js';
+
+const app = document.getElementById('app');
+const MAX_FOTO = 10;
+let caricato = false;
+let recupero = dati.linkRecupero;
+let ordine = 'recenti';
+
+const vai = (percorso) => { if (location.hash === percorso) mostra(); else location.hash = percorso; };
+const sostituisci = (percorso) => { history.replaceState(null, '', percorso); mostra(); };
+const $ = (selettore) => app.querySelector(selettore);
+const alClic = (selettore, azione) => $(selettore)?.addEventListener('click', azione);
+
+// Blocca il pulsante mentre si lavora e mostra l'eventuale errore.
+async function lavora(pulsante, azione, dove) {
+  pulsante.disabled = true;
+  if (dove) dove.textContent = '';
+  try { return await azione(); }
+  catch (e) { if (dove) { dove.textContent = e.message; dove.scrollIntoView({ block: 'nearest' }); } else avvisa(e.message); }
+  finally { pulsante.disabled = false; }
+}
+
+// Dopo il disegno della pagina mette le foto al loro posto.
+async function riempiFoto(radice = app) {
+  const immagini = [...radice.querySelectorAll('img[data-foto]')];
+  if (!immagini.length) return;
+  try {
+    const indirizzo = await dati.indirizziFoto(immagini.map((i) => i.dataset.foto));
+    for (const i of immagini) { const u = indirizzo(i.dataset.foto); if (u) { i.src = u; i.hidden = false; } }
+  } catch (e) { avvisa(e.message); }
+}
+const immagine = (percorso, alt = '') => html`<img data-foto="${percorso}" alt="${alt}" hidden>`;
+
+// ---- Accesso
+
+const testaAccesso = html`<header class="accesso-testa">${logo()}<h1>Note di sapore</h1><p>Il tuo diario dei ristoranti</p></header>`;
+const campo = (nome, etichetta, tipo, altro = html``) => html`<label class="campo"><span>${etichetta}</span><input name="${nome}" type="${tipo}" required ${altro}></label>`;
+const EMAIL = html`autocomplete="username" inputmode="email" autocapitalize="none" maxlength="200"`;
+const NUOVA = html`autocomplete="new-password" minlength="8" maxlength="72"`;
+
+function modulo(contenuto, invia) {
+  app.innerHTML = contenuto;
+  const f = $('form');
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(f));
+    lavora(f.querySelector('[type=submit]'), () => invia(v), f.querySelector('.errore'));
+  });
+}
+
+async function entra() { caricato = false; sostituisci('#/'); }
+
+function accedi() {
+  modulo(html`${testaAccesso}<form class="modulo">
+    ${campo('email', 'Email', 'email', EMAIL)}
+    ${campo('password', 'Password', 'password', html`autocomplete="current-password"`)}
+    <a class="testuale destra" href="#/recupera">Password dimenticata?</a>
+    <p class="errore" role="alert"></p>
+    <button type="submit" class="primario">Accedi</button>
+    <p class="fondo"><span class="tenue">Non hai un account?</span><a class="testuale" href="#/registrati">Creane uno</a></p>
+  </form>`, async (v) => { await dati.accedi(v.email.trim(), v.password); await entra(); });
+}
+
+function registrati() {
+  modulo(html`${testaAccesso}<form class="modulo">
+    ${campo('nome', 'Come ti chiami?', 'text', html`autocomplete="given-name" maxlength="40"`)}
+    ${campo('email', 'Email', 'email', EMAIL)}
+    ${campo('password', 'Password (almeno 8 caratteri)', 'password', NUOVA)}
+    <p class="errore" role="alert"></p>
+    <button type="submit" class="primario">Crea account</button>
+    <p class="fondo"><span class="tenue">Hai già un account?</span><a class="testuale" href="#/accedi">Accedi</a></p>
+  </form>`, async (v) => {
+    if (await dati.registrati(v.nome.trim(), v.email.trim(), v.password)) return entra();
+    messaggio('Controlla la tua email', `Abbiamo mandato un link a ${v.email.trim()}. Aprilo per confermare l’indirizzo. Se hai già un account, accedi con la tua password.`);
+  });
+}
+
+function recupera() {
+  modulo(html`${testaAccesso}<form class="modulo">
+    <h2>Password dimenticata</h2>
+    <p class="tenue">Scrivi la tua email: ti mandiamo un link per sceglierne una nuova.</p>
+    ${campo('email', 'Email', 'email', EMAIL)}
+    <p class="errore" role="alert"></p>
+    <button type="submit" class="primario">Manda il link</button>
+    <a class="testuale" href="#/accedi">Torna all’accesso</a>
+  </form>`, async (v) => {
+    await dati.mandaRecupero(v.email.trim());
+    messaggio('Controlla la tua email', 'Se l’account esiste, riceverai un link per scegliere una nuova password.');
+  });
+}
+
+function messaggio(titolo, testo) {
+  app.innerHTML = html`${testaAccesso}<div class="modulo"><h2>${titolo}</h2><p>${testo}</p><a class="primario" href="#/accedi">Torna all’accesso</a></div>`;
+  alClic('a', () => { if (location.hash === '#/accedi') mostra(); });
+}
+
+function nuovaPassword() {
+  modulo(html`${testaAccesso}<form class="modulo">
+    <h2>Scegli una nuova password</h2>
+    ${campo('password', 'Nuova password (almeno 8 caratteri)', 'password', NUOVA)}
+    <p class="errore" role="alert"></p>
+    <button type="submit" class="primario">Salva la password</button>
+  </form>`, async (v) => { await dati.nuovaPassword(v.password); recupero = false; avvisa('Password cambiata.'); await entra(); });
+}
+
+// ---- Pezzi in comune
+
+function menu(attuale) {
+  const voce = (nome, percorso, disegno) => html`<a href="${percorso}" ${nome === attuale ? html`aria-current="page"` : ''}>${icona(disegno)}${nome}</a>`;
+  return html`<nav class="menu" aria-label="Menu principale">
+    ${voce('Home', '#/', 'home')}${voce('Raccolte', '#/raccolte', 'cartella')}
+    <a class="aggiungi" href="${attuale === 'Da provare' ? '#/nuovo/da-provare' : '#/nuovo'}" aria-label="Aggiungi un ristorante">${icona('piu', 26)}</a>
+    ${voce('Da provare', '#/da-provare', 'segnalibro')}${voce('Profilo', '#/profilo', 'persona')}
+  </nav>`;
+}
+const testata = (titolo, sotto) => html`<header class="testata"><h1>${titolo}</h1><p class="tenue">${sotto}</p></header>`;
+const conta = (n) => n === 0 ? 'Ancora vuota' : n === 1 ? '1 ristorante' : `${n} ristoranti`;
+const nomiRaccolte = (r) => archivio.raccolte.filter((x) => r.raccolte.includes(x.id)).map((x) => x.nome);
+const haIndirizzo = (r) => r.posizione && !/https?:\/\//i.test(r.posizione);
+const provati = () => archivio.ristoranti.filter((r) => r.stato === 'provato');
+const daProvareTutti = () => archivio.ristoranti.filter((r) => r.stato === 'da_provare');
+
+function scheda(r) {
+  const sotto = nomiRaccolte(r).join(', ') || (haIndirizzo(r) ? r.posizione : '');
+  return html`<a class="scheda" href="#/ristorante/${r.id}">
+    <span class="miniatura">${r.foto[0] ? immagine(piccola(r.foto[0])) : icona('piatto', 28)}</span>
+    <span class="scheda-testo"><b>${r.nome}</b>${sotto && html`<small>${sotto}</small>`}</span>
+    ${r.stato === 'provato'
+      ? html`<span class="voto" aria-label="Voto complessivo ${numero(media(r))} su 5">${stella()}${numero(media(r))}</span>`
+      : html`<span class="segno" role="img" aria-label="Da provare">${icona('segnalibro', 22)}</span>`}
+  </a>`;
+}
+
+const normale = (t) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+function filtra(elenco, testo) {
+  const parole = normale(testo).split(/\s+/).filter(Boolean);
+  return elenco.filter((r) => {
+    const dove = normale([r.nome, r.posizione, r.note, ...nomiRaccolte(r)].join(' '));
+    return parole.every((p) => dove.includes(p));
+  });
+}
+const casella = (etichetta) => html`<label class="ricerca">${icona('cerca', 20)}<input type="search" aria-label="${etichetta}" placeholder="${etichetta}" autocomplete="off"></label>`;
+
+// Mentre si scrive nella ricerca, i risultati prendono il posto del contenuto.
+function attivaRicerca(elenco, disegna = scheda) {
+  const contenuto = $('#contenuto'), risultati = $('#risultati');
+  $('.ricerca input').addEventListener('input', (e) => {
+    const testo = e.target.value.trim();
+    contenuto.hidden = Boolean(testo);
+    risultati.hidden = !testo;
+    if (!testo) return;
+    const trovati = filtra(elenco, testo);
+    risultati.innerHTML = trovati.length
+      ? html`<div class="elenco staccato">${trovati.map(disegna)}</div>`
+      : html`<p class="attesa">Nessun ristorante trovato.</p>`;
+    riempiFoto(risultati);
+  });
+}
+
+function ordinati(elenco) {
+  if (ordine !== 'voto') return elenco;
+  return [...elenco].sort((a, b) => (media(b) ?? -1) - (media(a) ?? -1));
+}
+const sceltaOrdine = (classe = '') => html`<div class="ordina ${classe}" role="group" aria-label="Ordina">
+  <button class="pillola" data-ordine="recenti" aria-pressed="${ordine === 'recenti' ? 'true' : 'false'}">Più recenti</button>
+  <button class="pillola" data-ordine="voto" aria-pressed="${ordine === 'voto' ? 'true' : 'false'}">Voto più alto</button></div>`;
+function attivaOrdine() {
+  app.querySelectorAll('[data-ordine]').forEach((b) => b.addEventListener('click', () => {
+    ordine = b.dataset.ordine;
+    mostra(true);
+    $(`[data-ordine=${ordine}]`).focus({ preventScroll: true });
+  }));
+}
+
+function tessera(r) {
+  const dentro = archivio.ristoranti.filter((x) => x.raccolte.includes(r.id));
+  const foto = dentro.find((x) => x.foto[0])?.foto[0];
+  return html`<a class="tessera" href="#/raccolta/${r.id}">
+    <span class="miniatura ${foto ? '' : 'piena'}">${foto ? immagine(piccola(foto)) : icona('cartella', 40)}</span>
+    <span><b>${r.nome}</b><small>${conta(dentro.length)}</small></span></a>`;
+}
+
+async function chiediRaccolta() {
+  const nome = await chiedi({ titolo: 'Nuova raccolta', conferma: 'Crea', campo: { etichetta: 'Nome, per esempio "Milano" o "Sushi"' } });
+  if (!nome) return null;
+  try { return await dati.creaRaccolta(nome); } catch (e) { avvisa(e.message); return null; }
+}
+
+// ---- Pagine
+
+function home() {
+  const nome = archivio.utente.user_metadata?.nome;
+  const recenti = provati().slice(0, 3);
+  const attesa = daProvareTutti().length;
+  app.innerHTML = html`<main class="pagina">
+    ${testata(nome ? `Ciao, ${nome}` : 'Ciao', 'Dove hai mangiato di buono?')}
+    ${casella('Cerca un ristorante')}<div id="risultati" hidden></div><div id="contenuto">
+    ${recenti.length ? html`<div class="titolo-sezione"><h2>Recenti</h2><a href="#/ristoranti">Vedi tutti${icona('avanti', 16)}</a></div><div class="elenco">${recenti.map(scheda)}</div>`
+      : html`<div class="vuoto"><p>${attesa ? 'Non hai ancora dato voti.' : 'Il tuo diario è ancora vuoto.'} Aggiungi il primo ristorante che hai provato.</p><a class="primario" href="#/nuovo">${icona('piu', 20)}Aggiungi ristorante</a></div>`}
+    ${archivio.raccolte.length > 0 && html`<div class="titolo-sezione"><h2>Le tue raccolte</h2><a href="#/raccolte">Vedi tutte${icona('avanti', 16)}</a></div><div class="striscia">${archivio.raccolte.map(tessera)}</div>`}
+    </div></main>${menu('Home')}`;
+  attivaRicerca(archivio.ristoranti);
+}
+
+function ristoranti() {
+  app.innerHTML = html`<main class="pagina">${testata('Ristoranti', 'Tutti quelli che hai provato')}
+    ${casella('Cerca un ristorante')}<div id="risultati" hidden></div><div id="contenuto">
+    ${sceltaOrdine('sopra')}<div class="elenco staccato">${ordinati(provati()).map(scheda)}</div></div></main>${menu('Home')}`;
+  attivaRicerca(provati());
+  attivaOrdine();
+}
+
+function raccolte() {
+  app.innerHTML = html`<main class="pagina">${testata('Raccolte', 'Le tue liste, come vuoi tu')}
+    ${casella('Cerca un ristorante')}<div id="risultati" hidden></div>
+    <div id="contenuto" class="tessere">${archivio.raccolte.map(tessera)}<button class="larga">${icona('piu', 20)}Nuova raccolta</button></div></main>${menu('Raccolte')}`;
+  attivaRicerca(archivio.ristoranti);
+  alClic('.larga', async () => { const r = await chiediRaccolta(); if (r) vai(`#/raccolta/${r.id}`); });
+}
+
+function raccolta(id) {
+  const r = archivio.raccolte.find((x) => x.id === id);
+  if (!r) return sostituisci('#/raccolte');
+  const dentro = archivio.ristoranti.filter((x) => x.raccolte.includes(id));
+  const foto = dentro.find((x) => x.foto[0])?.foto[0];
+  app.innerHTML = html`<main class="pagina">
+    <div class="copertina bassa ${foto ? '' : 'piena'}">${foto ? immagine(foto) : icona('cartella', 64)}
+      <a class="tondo sinistra" href="#/raccolte" aria-label="Torna alle raccolte">${icona('indietro', 22)}</a>
+      <button class="tondo destra" id="rinomina" aria-label="Cambia nome">${icona('modifica', 20)}</button></div>
+    <header class="testata compatta"><h1>${r.nome}</h1><p class="tenue">${conta(dentro.length)}</p></header>
+    ${dentro.length ? html`${sceltaOrdine()}<div class="elenco">${ordinati(dentro).map(scheda)}</div>`
+      : html`<div class="vuoto"><p>Qui non c’è ancora nessun ristorante.</p><a class="primario" href="#/nuovo/raccolta/${id}">${icona('piu', 20)}Aggiungi ristorante</a></div>`}
+    <div class="elenco staccato"><button class="testuale rosso" id="elimina">${icona('cestino', 20)}Elimina raccolta</button></div>
+    </main>${menu('Raccolte')}`;
+  attivaOrdine();
+  alClic('#rinomina', async (e) => {
+    const nome = await chiedi({ titolo: 'Cambia nome', conferma: 'Salva', campo: { etichetta: 'Nome della raccolta', valore: r.nome } });
+    if (nome) await lavora(e.target.closest('button'), async () => { await dati.rinominaRaccolta(id, nome); mostra(true); });
+  });
+  alClic('#elimina', async (e) => {
+    const pulsante = e.currentTarget;
+    if (await chiedi({ titolo: `Eliminare "${r.nome}"?`, testo: 'I ristoranti che contiene restano salvati.', conferma: 'Elimina', pericolo: true }))
+      await lavora(pulsante, async () => { await dati.eliminaRaccolta(id); sostituisci('#/raccolte'); });
+  });
+}
+
+function schedaDaProvare(r) {
+  const sotto = r.note.split('\n')[0] || nomiRaccolte(r).join(', ') || (haIndirizzo(r) ? r.posizione : '');
+  return html`<article class="da-provare">
+    <a class="riga" href="#/ristorante/${r.id}"><span class="segno">${icona('segnalibro', 22)}</span><span class="scheda-testo"><b>${r.nome}</b>${sotto && html`<small>${sotto}</small>`}</span></a>
+    <a class="secondario" href="#/modifica/${r.id}/voti">${icona('fatto', 18)}L’ho provato, do i voti</a></article>`;
+}
+
+function daProvare() {
+  const elenco = daProvareTutti();
+  app.innerHTML = html`<main class="pagina">${testata('Da provare', 'I posti in cui vuoi andare')}
+    ${elenco.length ? html`${casella('Cerca tra quelli da provare')}<div id="risultati" hidden></div><div id="contenuto" class="elenco staccato">${elenco.map(schedaDaProvare)}</div>`
+      : html`<div class="vuoto"><p>Hai sentito parlare di un posto interessante? Salvalo qui per non dimenticarlo.</p><a class="primario" href="#/nuovo/da-provare">${icona('piu', 20)}Aggiungi un posto</a></div>`}
+    </main>${menu('Da provare')}`;
+  if (elenco.length) attivaRicerca(elenco, schedaDaProvare);
+}
+
+const dataLunga = (d) => new Date(`${d}T12:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+function mappa(r) {
+  const link = r.posizione.match(/https?:\/\/\S+/i)?.[0];
+  return link ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.nome} ${r.posizione}`)}`;
+}
+
+function dettaglio(id) {
+  const r = archivio.ristoranti.find((x) => x.id === id);
+  if (!r) return sostituisci('#/');
+  const provato = r.stato === 'provato';
+  const sue = archivio.raccolte.filter((x) => r.raccolte.includes(x.id));
+  app.innerHTML = html`<main>
+    <div class="copertina">${r.foto[0] ? immagine(r.foto[0], `Foto di ${r.nome}`) : icona('piatto', 72)}
+      <button class="tondo sinistra" id="indietro" aria-label="Indietro">${icona('indietro', 22)}</button>
+      <a class="tondo destra" href="#/modifica/${id}" aria-label="Modifica">${icona('modifica', 20)}</a></div>
+    <div class="dettaglio">
+      <div class="intestazione"><div><h1>${r.nome}</h1>
+        <p class="tenue">${!provato ? 'Da provare' : r.data_visita ? `Visita del ${dataLunga(r.data_visita)}` : 'Provato'}</p>
+        ${sue.length > 0 && html`<div class="etichette">${sue.map((x) => html`<a href="#/raccolta/${x.id}">${x.nome}</a>`)}</div>`}</div>
+        ${provato && html`<div class="voto-grande" aria-label="Voto complessivo ${numero(media(r))} su 5"><b>${numero(media(r))}</b><span>su 5</span></div>`}</div>
+      ${provato ? html`<section class="voti" aria-label="Voti">${VOTI.map(([c, n]) => html`<div><span>${n}</span>${stelle(r[c])}<b aria-hidden="true">${numero(r[c])}</b></div>`)}</section>`
+        : html`<a class="primario" href="#/modifica/${id}/voti">${icona('fatto', 20)}L’ho provato, do i voti</a>`}
+      ${r.note && html`<section><h2>Note</h2><p class="note">${r.note}</p></section>`}
+      ${r.foto.length > 1 && html`<section><h2>Foto</h2><div class="galleria">${r.foto.map((f, i) => html`<button data-apri="${f}" aria-label="Apri la foto ${i + 1}">${immagine(piccola(f))}</button>`)}</div></section>`}
+      ${r.posizione && html`<section><h2>Posizione</h2><a class="luogo" href="${mappa(r)}" target="_blank" rel="noopener noreferrer">${icona('luogo', 22)}<span>${haIndirizzo(r) ? r.posizione : r.nome}<small>Apri nella mappa</small></span>${icona('avanti', 18)}</a></section>`}
+      <button class="testuale rosso" id="elimina">${icona('cestino', 20)}Elimina ristorante</button>
+    </div></main>`;
+  alClic('#indietro', indietro);
+  app.querySelectorAll('[data-apri]').forEach((b) => b.addEventListener('click', () => apriFoto(b.dataset.apri)));
+  alClic('#elimina', async (e) => {
+    const pulsante = e.currentTarget;
+    if (await chiedi({ titolo: `Eliminare "${r.nome}"?`, testo: 'Si cancellano anche voti, note e foto. Non si può annullare.', conferma: 'Elimina', pericolo: true }))
+      await lavora(pulsante, async () => { await dati.eliminaRistorante(r); avvisa('Ristorante eliminato.'); indietro(); });
+  });
+}
+
+function apriFoto(percorso) {
+  const d = document.createElement('dialog');
+  d.className = 'visore';
+  d.innerHTML = html`${immagine(percorso, 'Foto')}<button class="tondo destra" aria-label="Chiudi">${icona('chiudi', 22)}</button>`;
+  document.body.append(d);
+  d.addEventListener('click', () => d.close());
+  d.addEventListener('close', () => d.remove());
+  d.showModal();
+  riempiFoto(d);
+}
+
+// ---- Nuovo ristorante e modifica
+
+function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
+  const b = {
+    stato: stato ?? r?.stato ?? 'provato',
+    foto: [...(r?.foto ?? [])],
+    raccolte: new Set(r?.raccolte ?? (idRaccolta ? [idRaccolta] : [])),
+    ...Object.fromEntries(VOTI.map(([c]) => [c, r?.[c] ?? null])),
+  };
+  let toccato = false;
+  app.innerHTML = html`<header class="barra"><button type="button" id="indietro" aria-label="Indietro">${icona('indietro')}</button><h1>${r ? 'Modifica' : 'Nuovo ristorante'}</h1></header>
+  <form class="ristorante">
+    <div class="scelta" role="group" aria-label="L’hai già provato?"><button type="button" data-stato="provato">Già provato</button><button type="button" data-stato="da_provare">Da provare</button></div>
+    <div class="foto-modulo"></div>
+    <label class="campo"><span>Nome del ristorante</span><input name="nome" required maxlength="120" autocomplete="off" value="${r?.nome ?? ''}"></label>
+    <div class="solo-provato">
+      <div class="riquadro-voti"><div class="voti">${VOTI.map(([c, n]) => html`<div><span>${n}</span><div data-voto="${c}"></div><output>${numero(b[c])}</output></div>`)}</div>
+        <div class="complessivo"><span>Voto complessivo</span><output id="media"></output></div></div>
+      <label class="campo"><span>Data della visita</span><input name="data_visita" type="date" value="${r?.data_visita ?? ''}"></label>
+    </div>
+    <p class="promemoria">Lo trovi in “Da provare”. I voti li aggiungi dopo la visita.</p>
+    <label class="campo"><span>Note</span><textarea name="note" maxlength="5000">${r?.note ?? ''}</textarea></label>
+    <div class="campo"><span>Raccolte</span><div class="etichette" id="raccolte"></div></div>
+    <label class="campo"><span>Posizione</span><input name="posizione" maxlength="500" autocomplete="off" placeholder="Indirizzo o link di Google Maps" value="${r?.posizione ?? ''}"></label>
+    <p class="errore" role="alert"></p>
+    <button type="submit" class="primario">Salva</button>
+  </form>`;
+  const f = $('form'), errore = $('.errore'), salva = $('[type=submit]');
+
+  const aggiornaStato = () => {
+    app.querySelectorAll('[data-stato]').forEach((p) => p.setAttribute('aria-pressed', p.dataset.stato === b.stato));
+    $('.solo-provato').hidden = b.stato !== 'provato';
+    $('.promemoria').hidden = b.stato === 'provato';
+    f.note.placeholder = b.stato === 'provato' ? 'Cosa ti è piaciuto e cosa no' : 'Chi te l’ha consigliato, cosa vuoi assaggiare';
+  };
+  const aggiornaMedia = () => { $('#media').textContent = numero(media(b)); };
+  const disegnaRaccolte = () => {
+    $('#raccolte').innerHTML = html`${archivio.raccolte.map((x) => html`<button type="button" class="pillola" data-id="${x.id}" aria-pressed="${b.raccolte.has(x.id) ? 'true' : 'false'}">${x.nome}</button>`)}<button type="button" class="pillola nuova">+ Nuova</button>`;
+  };
+  const disegnaFoto = () => {
+    const zona = $('.foto-modulo');
+    zona.querySelectorAll('img[src^=blob]').forEach((i) => URL.revokeObjectURL(i.src));
+    zona.innerHTML = html`${b.foto.map((x, i) => html`<div>${typeof x === 'string' ? immagine(i ? piccola(x) : x) : html`<img src="${URL.createObjectURL(x.piccola)}" alt="">`}<button type="button" data-togli="${i}" aria-label="Togli la foto ${i + 1}">${icona('chiudi', 28)}</button></div>`)}
+      ${b.foto.length < MAX_FOTO && html`<label>${icona('foto', 28)}${b.foto.length ? 'Altra foto' : 'Aggiungi una foto'}<input type="file" accept="image/*" multiple></label>`}`;
+    riempiFoto(zona);
+  };
+
+  VOTI.forEach(([c, n]) => {
+    const el = $(`[data-voto=${c}]`);
+    creaVoto(el, n, b[c], (v) => { b[c] = v; toccato = true; el.nextElementSibling.textContent = numero(v); aggiornaMedia(); });
+  });
+  app.querySelectorAll('[data-stato]').forEach((p) => p.addEventListener('click', () => { b.stato = p.dataset.stato; toccato = true; aggiornaStato(); }));
+  $('#raccolte').addEventListener('click', async (e) => {
+    const p = e.target.closest('button');
+    if (!p) return;
+    if (p.dataset.id) {
+      if (!b.raccolte.delete(p.dataset.id)) b.raccolte.add(p.dataset.id);
+      p.setAttribute('aria-pressed', b.raccolte.has(p.dataset.id));
+    } else {
+      const nuova = await chiediRaccolta();
+      if (!nuova) return;
+      b.raccolte.add(nuova.id);
+      disegnaRaccolte();
+    }
+    toccato = true;
+  });
+  $('.foto-modulo').addEventListener('click', (e) => {
+    const p = e.target.closest('[data-togli]');
+    if (!p) return;
+    b.foto.splice(Number(p.dataset.togli), 1);
+    toccato = true;
+    disegnaFoto();
+  });
+  $('.foto-modulo').addEventListener('change', async (e) => {
+    const file = [...e.target.files];
+    if (file.length > MAX_FOTO - b.foto.length) avvisa(`Puoi salvare al massimo ${MAX_FOTO} foto per ristorante.`);
+    toccato = true;
+    await lavora(salva, async () => {
+      try { for (const x of file.slice(0, MAX_FOTO - b.foto.length)) b.foto.push(await preparaFoto(x)); }
+      finally { if (f.isConnected) disegnaFoto(); }
+    }, errore);
+  });
+  f.addEventListener('input', () => { toccato = true; });
+  alClic('#indietro', async () => {
+    if (!toccato || await chiedi({ titolo: 'Uscire senza salvare?', testo: 'Le modifiche andranno perse.', conferma: 'Esci', pericolo: true })) indietro();
+  });
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    lavora(salva, async () => {
+      salva.textContent = 'Salvo…';
+      try {
+        const provato = b.stato === 'provato';
+        const esistenti = new Set(archivio.raccolte.map((x) => x.id));
+        const riga = {
+          nome: f.nome.value.trim(), stato: b.stato, note: f.note.value.trim(), posizione: f.posizione.value.trim(),
+          raccolte: [...b.raccolte].filter((x) => esistenti.has(x)),
+          data_visita: provato && f.data_visita.value ? f.data_visita.value : null,
+          ...Object.fromEntries(VOTI.map(([c]) => [c, provato ? b[c] : null])),
+        };
+        if (!riga.nome) throw new Error('Scrivi il nome del ristorante.');
+        // Quando un posto da provare diventa provato, torna in cima ai recenti.
+        if (r?.stato === 'da_provare' && provato) riga.aggiunto_il = new Date().toISOString();
+        const salvato = await dati.salvaRistorante(riga, b.foto, r);
+        avvisa('Salvato.');
+        if (r && r.stato === b.stato) indietro(); else sostituisci(`#/ristorante/${salvato.id}`);
+      } finally { salva.textContent = 'Salva'; }
+    }, errore);
+  });
+  aggiornaStato(); aggiornaMedia(); disegnaRaccolte(); disegnaFoto();
+}
+
+// ---- Profilo
+
+function profilo() {
+  const u = archivio.utente;
+  const voce = (id, disegno, titolo, sotto, classe = '') => html`<button id="${id}" class="${classe}">${icona(disegno, 22)}<span><b>${titolo}</b><small>${sotto}</small></span></button>`;
+  app.innerHTML = html`<main class="pagina">${testata('Profilo', [u.user_metadata?.nome, u.email].filter(Boolean).join(', '))}
+    <div class="numeri"><div><b>${provati().length}</b>provati</div><div><b>${daProvareTutti().length}</b>da provare</div><div><b>${archivio.raccolte.length}</b>raccolte</div></div>
+    <p class="privato">${icona('lucchetto', 22)}Gli altri utenti non vedono quello che salvi.</p>
+    <div class="voci"><a href="#/cambia-password">${icona('lucchetto', 22)}<span><b>Cambia password</b><small>Ti serve quella attuale</small></span></a>
+      ${voce('esporta', 'scarica', 'Esporta i miei dati', 'Scarica voti e note, senza le foto')}
+      ${voce('esci', 'esci', 'Esci', 'Su questo dispositivo')}
+      ${voce('elimina', 'cestino', 'Elimina account', 'Cancella anche tutti i tuoi dati', 'rosso')}</div></main>${menu('Profilo')}`;
+  alClic('#esporta', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([dati.esportaCsv()], { type: 'text/csv;charset=utf-8' }));
+    a.download = `note-di-sapore-${new Date().toLocaleDateString('sv-SE')}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  });
+  alClic('#esci', (e) => lavora(e.currentTarget, async () => { await dati.esci(); caricato = false; sostituisci('#/accedi'); }));
+  alClic('#elimina', async (e) => {
+    const pulsante = e.currentTarget;
+    if (await chiedi({ titolo: 'Eliminare l’account?', testo: 'Si cancellano per sempre ristoranti, voti, note, raccolte e foto.', conferma: 'Elimina tutto', pericolo: true }))
+      await lavora(pulsante, async () => { await dati.eliminaAccount(); caricato = false; sostituisci('#/accedi'); avvisa('Account eliminato.'); });
+  });
+}
+
+function cambiaPassword() {
+  modulo(html`<header class="barra"><a href="#/profilo" aria-label="Torna al profilo">${icona('indietro')}</a><h1>Cambia password</h1></header><form class="modulo">
+    ${campo('attuale', 'Password attuale', 'password', html`autocomplete="current-password"`)}
+    ${campo('nuova', 'Nuova password (almeno 8 caratteri)', 'password', NUOVA)}
+    <p class="errore" role="alert"></p><button type="submit" class="primario">Salva</button></form>`,
+  async (v) => { await dati.cambiaPassword(v.attuale, v.nuova); avvisa('Password cambiata.'); sostituisci('#/profilo'); });
+}
+
+// ---- Navigazione
+
+let passi = 0;
+const indietro = () => { if (passi > 0) { passi -= 2; history.back(); } else sostituisci('#/'); };
+
+const PAGINE = {
+  '': home, ristoranti, raccolte, raccolta, 'da-provare': daProvare, profilo, 'cambia-password': cambiaPassword, ristorante: dettaglio,
+  nuovo: (tipo, id) => modificaRistorante(null, { stato: tipo === 'da-provare' ? 'da_provare' : 'provato', raccolta: tipo === 'raccolta' ? id : null }),
+  modifica: (id, voti) => {
+    const r = archivio.ristoranti.find((x) => x.id === id);
+    if (r) modificaRistorante(r, voti === 'voti' ? { stato: 'provato' } : {}); else sostituisci('#/');
+  },
+};
+const ACCESSO = { accedi, registrati, recupera };
+
+async function mostra(resta = false) {
+  document.querySelectorAll('dialog').forEach((d) => d.close());
+  const [pagina, ...resto] = location.hash.replace(/^#\/?/, '').split('/');
+  if (recupero && archivio.utente) return nuovaPassword();
+  if (!archivio.utente) return (ACCESSO[pagina] ?? accedi)();
+  if (pagina in ACCESSO) return sostituisci('#/');
+  if (!caricato) {
+    app.innerHTML = html`<p class="attesa">Apro il tuo diario…</p>`;
+    try { await dati.carica(); caricato = true; }
+    catch (e) {
+      app.innerHTML = html`<div class="vuoto"><p>${e.message}</p><button class="primario">Riprova</button></div>`;
+      alClic('button', () => mostra());
+      return;
+    }
+    return mostra();
+  }
+  (PAGINE[pagina] ?? home)(...resto);
+  if (resta !== true) window.scrollTo(0, 0);
+  riempiFoto();
+}
+
+window.addEventListener('hashchange', () => { passi += 1; mostra(); });
+
+if (!dati.configurata) {
+  app.innerHTML = html`${testaAccesso}<div class="modulo"><h2>Manca poco</h2><p>L’app non è ancora collegata al database. I passaggi sono nel file README.</p></div>`;
+} else {
+  try {
+    await dati.avvia(() => { caricato = false; mostra(); });
+    if (dati.erroreLink) avvisa('Il link non è più valido. Chiedine uno nuovo.');
+    if (!location.hash.startsWith('#/')) history.replaceState(null, '', '#/');
+    mostra();
+  } catch (e) {
+    app.innerHTML = html`<p class="attesa">${e.message}</p>`;
+  }
+}
