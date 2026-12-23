@@ -1,6 +1,6 @@
 import * as dati from './dati.js';
 import { archivio, VOTI, media, piccola } from './dati.js';
-import { html, icona, iconaVetro, sfumature, logo, stella, stelle, numero, creaVoto, avvisa, chiedi } from './ui.js';
+import { html, icona, logo, stella, stelle, numero, creaVoto, avvisa, chiedi } from './ui.js';
 import { preparaFoto } from './foto.js';
 import { creaImmagine } from './condividi.js';
 import { suggerisci } from './suggerimenti.js';
@@ -113,8 +113,8 @@ function nuovaPassword() {
 // ---- Pezzi in comune
 
 function menu(attuale) {
-  const voce = (nome, percorso, disegno) => html`<a href="${percorso}" ${nome === attuale ? html`aria-current="page"` : ''}>${iconaVetro(disegno, nome === attuale)}${nome}</a>`;
-  return html`<nav class="menu" aria-label="Menu principale">${sfumature}
+  const voce = (nome, percorso, disegno) => html`<a href="${percorso}" ${nome === attuale ? html`aria-current="page"` : ''}>${icona(disegno, 26)}${nome}</a>`;
+  return html`<nav class="menu" aria-label="Menu principale">
     ${voce('Home', '#/', 'home')}${voce('Raccolte', '#/raccolte', 'cartella')}
     <a class="aggiungi" href="${attuale === 'Da provare' ? '#/nuovo/da-provare' : '#/nuovo'}" aria-label="Aggiungi un ristorante">${icona('piu', 26)}</a>
     ${voce('Da provare', '#/da-provare', 'segnalibro')}${voce('Profilo', '#/profilo', 'persona')}

@@ -18,10 +18,10 @@ export function html(parti, ...valori) {
 }
 
 const DISEGNI = {
-  home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
-  cartella: '<path d="M3 6h6l2 3h10v10H3z"/>',
-  segnalibro: '<path d="M6 4h12v17l-6-5-6 5z"/>',
-  persona: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',
+  home: '<path d="M4 10.8L12 4l8 6.8V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+  cartella: '<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6L11.5 8h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  segnalibro: '<path d="M7.5 4h9A1.5 1.5 0 0 1 18 5.5V20l-6-4.5L6 20V5.5A1.5 1.5 0 0 1 7.5 4z"/>',
+  persona: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-3.8 3.3-5.8 7-5.8s6.4 2 7 5.8"/>',
   piu: '<path d="M12 5v14M5 12h14"/>',
   cerca: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   indietro: '<path d="M15 5l-7 7 7 7"/>',
@@ -42,23 +42,6 @@ const DISEGNI = {
 
 export const icona = (nome, misura = 24) => new Html(
   `<svg class="icona" aria-hidden="true" width="${misura}" height="${misura}" viewBox="0 0 24 24">${DISEGNI[nome]}</svg>`);
-
-// Icone del menu: una sagoma piena dietro e una lastra di vetro davanti, con il bordo illuminato.
-const VETRI = {
-  home: ['<path d="M9.9 2.9a3.2 3.2 0 0 1 4.2 0l7.7 6.7c1.3 1.1.5 3.3-1.2 3.3H3.4c-1.7 0-2.5-2.2-1.2-3.3z"/>', '<path d="M4.6 12a2 2 0 0 1 2-2h10.8a2 2 0 0 1 2 2v5.6a3.6 3.6 0 0 1-3.6 3.6H8.2a3.6 3.6 0 0 1-3.6-3.6z"/>', '<path d="M9.9 20.7v-3.4a2.1 2.1 0 0 1 4.2 0v3.4z"/>'],
-  cartella: ['<path d="M3.5 7A3.2 3.2 0 0 1 6.7 3.8h2.7c.8 0 1.5.3 2.1.9l1.3 1.3h4.5A3.2 3.2 0 0 1 20.5 9.2V14h-17z"/>', '<rect x="2" y="9.4" width="20" height="11.6" rx="3.6"/>'],
-  segnalibro: ['<path d="M5 6.2A3.6 3.6 0 0 1 8.6 2.6h6.8A3.6 3.6 0 0 1 19 6.2v13.5c0 1.3-1.4 2-2.5 1.3L12 18l-4.5 3c-1.1.7-2.5 0-2.5-1.3z"/>', '<path d="M12 5.7l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z"/>'],
-  persona: ['<circle cx="12" cy="7.3" r="4.7"/>', '<path d="M3.2 18.6c.7-4 4.3-6.2 8.8-6.2s8.1 2.2 8.8 6.2c.2 1.4-.8 2.6-2.2 2.6H5.4c-1.4 0-2.4-1.2-2.2-2.6z"/>'],
-};
-export function iconaVetro(nome, scelta) {
-  const [dietro, davanti, porta = ''] = VETRI[nome], tipo = scelta ? '-scelto' : '';
-  return new Html(`<svg class="vetro" aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><g fill="url(#vetro-dietro${tipo})">${dietro}</g><g fill="url(#vetro-davanti${tipo})" stroke="#fff" stroke-width=".9" stroke-linejoin="round">${davanti}</g><g fill="url(#vetro-dietro${tipo})">${porta}</g></svg>`);
-}
-// Le sfumature usate dalle icone del menu, da mettere una volta nella pagina.
-const sfumatura = (id, sopra, sotto) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sopra}"/><stop offset="1" stop-color="${sotto}"/></linearGradient>`;
-export const sfumature = new Html(`<svg class="sfumature" aria-hidden="true" width="0" height="0"><defs>${
-  sfumatura('vetro-dietro', '#7FA3B3', '#3F6C80')}${sfumatura('vetro-davanti', 'rgb(236 246 250 / .96)', 'rgb(176 207 220 / .82)')}${
-  sfumatura('vetro-dietro-scelto', '#2A7391', '#0E4459')}${sfumatura('vetro-davanti-scelto', 'rgb(255 229 160 / .97)', 'rgb(240 184 62 / .92)')}</defs></svg>`);
 
 export const logo = () => new Html('<img class="logo" src="icone/logo-chiaro.png" alt="" width="480" height="450">');
 
