@@ -30,6 +30,7 @@ const DISEGNI = {
   foto: '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',
   modifica: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>',
   scarica: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>',
+  condividi: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>',
   esci: '<path d="M10 4H4v16h6M9 12h11M16 8l4 4-4 4"/>',
   cestino: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   lucchetto: '<path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/>',
@@ -43,7 +44,8 @@ export const icona = (nome, misura = 24) => new Html(
 
 export const logo = () => new Html('<img class="logo" src="icone/logo-chiaro.png" alt="" width="480" height="450">');
 
-const STELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z"/></svg>';
+export const FORMA_STELLA = 'M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z';
+const STELLA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${FORMA_STELLA}"/></svg>`;
 export const stella = () => new Html(`<span class="stella">${STELLA}</span>`);
 
 const disegnoStelle = (voto) =>

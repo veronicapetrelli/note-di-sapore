@@ -184,6 +184,10 @@ dialog::backdrop { background: rgb(14 40 52 / .55); }
 dialog form { display: flex; flex-direction: column; gap: 16px; }
 .azioni { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .azioni button { min-height: 50px; padding: 0 10px; }
+.condivisione[open] { display: flex; flex-direction: column; gap: 14px; }
+.condivisione .tenue { font-size: 13px; text-align: center; }
+.anteprima { min-height: 200px; display: flex; align-items: center; justify-content: center; }
+.anteprima img { display: block; max-width: 100%; height: min(56vh, 540px); border-radius: 18px; box-shadow: var(--ombra); }
 dialog.visore { max-width: none; max-height: none; width: 100%; height: 100%; padding: 0; border-radius: 0; background: #0B1A21; box-shadow: none; }
 .visore img { width: 100%; height: 100%; object-fit: contain; display: block; }
 #avviso { position: fixed; z-index: 3; left: 50%; bottom: calc(max(var(--sotto), 14px) + 84px); transform: translate(-50%, 12px); width: max-content; max-width: min(calc(100% - 40px), 480px); padding: 12px 18px; border-radius: 24px; background: rgb(22 34 44 / .82); color: #fff; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }

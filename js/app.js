@@ -2,6 +2,7 @@ import * as dati from './dati.js';
 import { archivio, VOTI, media, piccola } from './dati.js';
 import { html, icona, logo, stella, stelle, numero, creaVoto, avvisa, chiedi } from './ui.js';
 import { preparaFoto } from './foto.js';
+import { creaImmagine } from './condividi.js';
 
 const app = document.getElementById('app');
 const MAX_FOTO = 5;
@@ -283,7 +284,8 @@ function dettaglio(id) {
         <p class="tenue">${!provato ? 'Da provare' : r.data_visita ? `Visita del ${dataLunga(r.data_visita)}` : 'Provato'}</p>
         ${sue.length > 0 && html`<div class="etichette">${sue.map((x) => html`<a href="#/raccolta/${x.id}">${x.nome}</a>`)}</div>`}</div>
         ${provato && html`<div class="voto-grande" aria-label="Voto complessivo ${numero(media(r))} su 5"><b>${numero(media(r))}</b><span>su 5</span></div>`}</div>
-      ${provato ? html`<section class="voti" aria-label="Voti">${VOTI.map(([c, n]) => html`<div><span>${n}</span>${stelle(r[c])}<b aria-hidden="true">${numero(r[c])}</b></div>`)}</section>`
+      ${provato ? html`<section class="voti" aria-label="Voti">${VOTI.map(([c, n]) => html`<div><span>${n}</span>${stelle(r[c])}<b aria-hidden="true">${numero(r[c])}</b></div>`)}</section>
+        <button class="secondario" id="condividi">${icona('condividi', 20)}Condividi</button>`
         : html`<a class="primario" href="#/modifica/${id}/voti">${icona('fatto', 20)}L’ho provato, do i voti</a>`}
       ${r.note && html`<section><h2>Note</h2><p class="note">${r.note}</p></section>`}
       ${r.foto.length > 1 && html`<section><h2>Foto</h2><div class="galleria">${r.foto.map((f, i) => html`<button data-apri="${f}" aria-label="Apri la foto ${i + 1}">${immagine(piccola(f))}</button>`)}</div></section>`}
@@ -291,12 +293,51 @@ function dettaglio(id) {
       <button class="testuale rosso" id="elimina">${icona('cestino', 20)}Elimina ristorante</button>
     </div></main>`;
   alClic('#indietro', indietro);
+  alClic('#condividi', () => condividi(r));
   app.querySelectorAll('[data-apri]').forEach((b) => b.addEventListener('click', () => apriFoto(b.dataset.apri)));
   alClic('#elimina', async (e) => {
     const pulsante = e.currentTarget;
     if (await chiedi({ titolo: `Eliminare "${r.nome}"?`, testo: 'Si cancellano anche voti, note e foto. Non si può annullare.', conferma: 'Elimina', pericolo: true }))
       await lavora(pulsante, async () => { await dati.eliminaRistorante(r); avvisa('Ristorante eliminato.'); indietro(); });
   });
+}
+
+// Prima si vede l'immagine, poi si sceglie dove mandarla: il telefono apre la condivisione solo subito dopo un tocco.
+async function condividi(r) {
+  const d = document.createElement('dialog');
+  d.className = 'condivisione';
+  d.innerHTML = html`<h2>Condividi</h2><div class="anteprima"><p role="status">Preparo l’immagine…</p></div>
+    <p class="tenue">Le tue note e le raccolte non compaiono.</p><p class="errore" role="alert"></p>
+    <div class="azioni"><button type="button" class="secondario">Chiudi</button><button type="button" class="primario" disabled>Condividi</button></div>`;
+  document.body.append(d);
+  const invia = d.querySelector('.primario'), zona = d.querySelector('.anteprima'), errore = d.querySelector('.errore');
+  let indirizzo;
+  d.querySelector('.secondario').addEventListener('click', () => d.close());
+  d.addEventListener('close', () => { d.remove(); if (indirizzo) setTimeout(() => URL.revokeObjectURL(indirizzo), 60000); });
+  d.showModal();
+  try {
+    const foto = r.foto[0] && (await dati.indirizziFoto([r.foto[0]]))(r.foto[0]);
+    const file = await creaImmagine(r, { foto, posizione: haIndirizzo(r) ? r.posizione : '', visita: r.data_visita ? `Visita del ${dataLunga(r.data_visita)}` : '' });
+    if (!d.isConnected) return;
+    indirizzo = URL.createObjectURL(file);
+    zona.innerHTML = html`<img src="${indirizzo}" alt="Immagine con nome, foto e voti di ${r.nome}">`;
+    const condivisibile = navigator.canShare?.({ files: [file] });
+    if (!condivisibile) invia.textContent = 'Scarica';
+    invia.disabled = false;
+    invia.addEventListener('click', async () => {
+      errore.textContent = '';
+      if (!condivisibile) {
+        const a = document.createElement('a');
+        a.href = indirizzo;
+        a.download = file.name;
+        a.click();
+        return;
+      }
+      try { await navigator.share({ files: [file] }); d.close(); }
+      // Chiudere il pannello del telefono senza scegliere nulla non è un errore.
+      catch (e) { if (e.name !== 'AbortError') errore.textContent = 'Non riesco ad aprire la condivisione. Tieni premuta l’immagine per salvarla.'; }
+    });
+  } catch (e) { zona.remove(); errore.textContent = e.message; }
 }
 
 function apriFoto(percorso) {
