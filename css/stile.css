@@ -161,6 +161,13 @@ button:disabled { opacity: .6; cursor: default; }
 .foto-modulo [data-copertina] { position: absolute; left: 6px; right: 6px; bottom: 6px; min-height: 44px; padding: 0 8px; border-radius: 12px; background: rgb(255 255 255 / .94); color: var(--petrolio); font-size: 13px; font-weight: 600; }
 .foto-modulo [data-copertina][aria-pressed=true] { right: auto; padding: 0 14px; background: var(--petrolio); color: #fff; cursor: default; }
 .foto-modulo button .icona { width: 28px; height: 28px; padding: 5px; border-radius: 14px; background: #fff; color: var(--petrolio); stroke-width: 3; }
+.nome-proposte { position: relative; }
+.proposte { position: absolute; z-index: 1; top: calc(100% + 6px); left: 0; right: 0; padding: 6px; border-radius: 22px; background: #fff; box-shadow: var(--bordo-vetro), var(--ombra); }
+.proposte [role=option] { min-height: 52px; padding: 8px 14px; border-radius: 16px; cursor: pointer; }
+.proposte [aria-selected=true], .proposte [role=option]:active { background: var(--velo); }
+.proposte b, .proposte small { display: block; }
+.proposte b { font-weight: 600; color: var(--petrolio); }
+.proposte small { font-size: 13px; color: var(--tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .riquadro-voti { border-radius: 24px; overflow: hidden; }
 .riquadro-voti .voti { padding: 0 14px; }
 .riquadro-voti .voti > div:last-child { border: 0; }

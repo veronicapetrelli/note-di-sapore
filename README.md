@@ -19,6 +19,7 @@ La chiave `sb_publishable_` è fatta per stare nel codice pubblico. La chiave `s
 - **Pausa:** con il piano gratuito il progetto Supabase va in pausa dopo circa una settimana senza utilizzo. I dati restano e si riattiva dal pannello di Supabase.
 - **Copia dei dati:** il piano gratuito non fa backup. Dal profilo si scaricano voti e note in un file CSV, senza le foto.
 - **Email:** il servizio incluso in Supabase scrive solo ai membri del progetto. Per far registrare altre persone serve un servizio SMTP, da impostare in **Authentication > Emails**.
+- **Visite:** nel database ogni visita è una riga. L'app riunisce in una sola scheda quelle con lo stesso nome e la stessa posizione.
 - **Condivisione:** l'immagine di un ristorante si crea sul dispositivo e contiene foto di copertina, nome, posizione, data e voti. Note e raccolte restano fuori.
 - **Privacy:** gli utenti non vedono i dati degli altri. Chi gestisce il progetto Supabase può invece accedere al database.
 

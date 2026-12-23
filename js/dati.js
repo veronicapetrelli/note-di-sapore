@@ -182,6 +182,14 @@ export async function salvaRistorante(dati, foto, precedente) {
   }
 }
 
+// Nome, posizione e raccolte sono del ristorante: quando cambiano, valgono per tutte le sue visite.
+export async function allineaVisite(visite, comuni) {
+  if (!visite.length) return;
+  const aggiornate = await esegui(sb.from('ristoranti').update(comuni).in('id', visite.map((v) => v.id)).select());
+  const nuove = new Map(aggiornate.map((r) => [r.id, r]));
+  archivio.ristoranti = archivio.ristoranti.map((r) => nuove.get(r.id) ?? r);
+}
+
 export async function eliminaRistorante(r) {
   await esegui(sb.from('ristoranti').delete().eq('id', r.id));
   archivio.ristoranti = archivio.ristoranti.filter((x) => x.id !== r.id);
