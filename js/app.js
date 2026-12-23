@@ -2,6 +2,7 @@ import * as dati from './dati.js';
 import { archivio, VOTI, media, piccola } from './dati.js';
 import { html, icona, logo, stella, stelle, numero, creaVoto, avvisa, chiedi } from './ui.js';
 import { preparaFoto } from './foto.js';
+import { suggerisciLuoghi } from './luoghi.js';
 
 const app = document.getElementById('app');
 const MAX_FOTO = 10;
@@ -325,14 +326,17 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
   let toccato = false;
   app.innerHTML = html`<header class="barra"><button type="button" id="indietro" aria-label="Indietro">${icona('indietro')}</button><h1>${r && r.stato === b.stato ? 'Modifica' : r ? 'Dai i voti' : provato ? 'Nuovo ristorante' : 'Da provare'}</h1></header>
   <form class="ristorante">
-    ${provato && html`<div class="foto-modulo"></div>`}
-    <label class="campo"><span>Nome del ristorante</span><input name="nome" required maxlength="120" autocomplete="off" value="${r?.nome ?? ''}"></label>
+    <div class="nome-luogo">
+      <label class="campo"><span>Nome del ristorante</span><input name="nome" required maxlength="120" autocomplete="off" placeholder="Scrivi il nome e la città" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="luoghi" value="${r?.nome ?? ''}"></label>
+      <div class="luoghi" id="luoghi" hidden></div>
+    </div>
+    <label class="campo"><span>Posizione</span><input name="posizione" maxlength="500" autocomplete="off" placeholder="Indirizzo o link di Google Maps" value="${r?.posizione ?? ''}"></label>
     ${provato && html`<div class="riquadro-voti"><div class="voti">${VOTI.map(([c, n]) => html`<div><span>${n}</span><div data-voto="${c}"></div><output>${numero(b[c])}</output></div>`)}</div>
       <div class="complessivo"><span>Voto complessivo</span><output id="media"></output></div></div>
-    <label class="campo"><span>Data della visita</span><input name="data_visita" type="date" value="${r?.data_visita ?? ''}"></label>`}
+    <label class="campo"><span>Data della visita</span><input name="data_visita" type="date" value="${r?.data_visita ?? ''}"></label>
+    <div class="campo"><span>Foto</span><div class="foto-modulo"></div></div>`}
     <label class="campo"><span>Note</span><textarea name="note" maxlength="5000" placeholder="${provato ? 'Cosa ti è piaciuto e cosa no' : 'Chi te l’ha consigliato, cosa vuoi assaggiare'}">${r?.note ?? ''}</textarea></label>
     ${provato && html`<div class="campo"><span>Raccolte</span><div class="etichette" id="raccolte"></div></div>`}
-    <label class="campo"><span>Posizione</span><input name="posizione" maxlength="500" autocomplete="off" placeholder="Indirizzo o link di Google Maps" value="${r?.posizione ?? ''}"></label>
     <p class="errore" role="alert"></p>
     <button type="submit" class="primario">Salva</button>
   </form>`;
@@ -387,6 +391,7 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta } = {}) {
     });
     aggiornaMedia(); disegnaRaccolte(); disegnaFoto();
   }
+  suggerisciLuoghi(f.nome, $('#luoghi'), (l) => { f.nome.value = l.nome.slice(0, 120); f.posizione.value = l.posizione; toccato = true; });
   f.addEventListener('input', () => { toccato = true; });
   alClic('#indietro', async () => {
     if (!toccato || await chiedi({ titolo: 'Uscire senza salvare?', testo: 'Le modifiche andranno perse.', conferma: 'Esci', pericolo: true })) indietro();

@@ -159,6 +159,15 @@ button:disabled { opacity: .6; cursor: default; }
 .foto-modulo input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .foto-modulo button { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
 .foto-modulo button .icona { width: 28px; height: 28px; padding: 5px; border-radius: 14px; background: #fff; color: var(--petrolio); stroke-width: 3; }
+.nome-luogo { position: relative; }
+.luoghi { position: absolute; z-index: 1; top: calc(100% + 6px); left: 0; right: 0; padding: 6px; border-radius: 22px; background: #fff; box-shadow: var(--bordo-vetro), var(--ombra); }
+.luoghi [role=option] { min-height: 52px; padding: 8px 14px; border-radius: 16px; cursor: pointer; }
+.luoghi [aria-selected=true], .luoghi [role=option]:active { background: var(--velo); }
+.luoghi b, .luoghi small { display: block; }
+.luoghi b { font-weight: 600; color: var(--petrolio); }
+.luoghi small { font-size: 13px; color: var(--tenue); }
+.luoghi p { padding: 10px 14px; color: var(--tenue); }
+.luoghi > a { display: block; padding: 6px 14px; font-size: 12px; color: var(--tenue); text-align: right; }
 .riquadro-voti { border-radius: 24px; overflow: hidden; }
 .riquadro-voti .voti { padding: 0 14px; }
 .riquadro-voti .voti > div:last-child { border: 0; }
