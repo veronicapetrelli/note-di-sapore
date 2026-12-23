@@ -24,6 +24,7 @@ create table public.ristoranti (
   posizione text not null default '' check (char_length(posizione) <= 500),
   raccolte uuid[] not null default '{}',
   foto text[] not null default '{}' check (cardinality(foto) <= 10),
+  ritaglio jsonb check (jsonb_typeof(ritaglio) = 'object'), -- inquadratura della copertina, vuota se centrata
   aggiunto_il timestamptz not null default now()
 );
 

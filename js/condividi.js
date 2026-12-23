@@ -1,6 +1,7 @@
 // Disegna sul telefono l'immagine verticale (9:16) da condividere. Niente viene pubblicato online.
 import { VOTI, media } from './dati.js';
 import { FORMA_STELLA, numero } from './ui.js';
+import { misure } from './ritaglio.js';
 
 const LARGHEZZA = 1080, ALTEZZA = 1920, MARGINE = 80;
 const PETROLIO = '#0E4459', GIALLO = '#F2C14E', CHIARO = '#C9DCE4';
@@ -45,14 +46,12 @@ function disegnaStelle(c, x, y, lato, voto) {
   c.restore();
 }
 
-function riempi(c, immagine, larghezza, altezza) {
-  const scala = Math.max(larghezza / immagine.width, altezza / immagine.height);
-  const w = immagine.width * scala, h = immagine.height * scala;
+function riempi(c, immagine, larghezza, altezza, ritaglio) {
   c.save();
   c.beginPath();
   c.rect(0, 0, larghezza, altezza);
   c.clip();
-  c.drawImage(immagine, (larghezza - w) / 2, (altezza - h) / 2, w, h);
+  c.drawImage(immagine, ...misure(immagine, larghezza, altezza, ritaglio));
   c.restore();
 }
 
@@ -93,7 +92,7 @@ export async function creaImmagine(r, { foto, posizione, visita }) {
 
   c.fillStyle = PETROLIO;
   c.fillRect(0, 0, LARGHEZZA, ALTEZZA);
-  if (copertina) riempi(c, copertina, LARGHEZZA, cima + 70);
+  if (copertina) riempi(c, copertina, LARGHEZZA, cima + 70, r.ritaglio);
   else {
     c.fillStyle = '#1B5B74';
     c.fillRect(0, 0, LARGHEZZA, cima + 70);

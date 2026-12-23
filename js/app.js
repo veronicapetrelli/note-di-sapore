@@ -4,6 +4,7 @@ import { html, icona, logo, stella, stelle, numero, creaVoto, avvisa, chiedi } f
 import { preparaFoto } from './foto.js';
 import { creaImmagine } from './condividi.js';
 import { suggerisci } from './suggerimenti.js';
+import { inquadra, scegliRitaglio } from './ritaglio.js';
 
 const app = document.getElementById('app');
 const MAX_FOTO = 5;
@@ -27,6 +28,7 @@ async function lavora(pulsante, azione, dove) {
 
 // Dopo il disegno della pagina mette le foto al loro posto.
 async function riempiFoto(radice = app) {
+  radice.querySelectorAll('img[data-ritaglio]').forEach((i) => inquadra(i, JSON.parse(i.dataset.ritaglio)));
   const immagini = [...radice.querySelectorAll('img[data-foto]')];
   if (!immagini.length) return;
   try {
@@ -34,7 +36,7 @@ async function riempiFoto(radice = app) {
     for (const i of immagini) { const u = indirizzo(i.dataset.foto); if (u) { i.src = u; i.hidden = false; } }
   } catch (e) { avvisa(e.message); }
 }
-const immagine = (percorso, alt = '') => html`<img data-foto="${percorso}" alt="${alt}" hidden>`;
+const immagine = (percorso, alt = '', ritaglio = null) => html`<img data-foto="${percorso}" alt="${alt}" ${ritaglio && html`data-ritaglio="${JSON.stringify(ritaglio)}"`} hidden>`;
 
 // ---- Accesso
 
@@ -134,12 +136,13 @@ function luoghi() {
   return [...gruppi.values()].map((visite) => {
     visite.sort((a, b) => giorno(b).localeCompare(giorno(a)) || b.aggiunto_il.localeCompare(a.aggiunto_il));
     const voti = visite.map(media).filter((v) => v !== null);
-    const { id, nome, posizione, stato } = visite[0];
+    const { id, nome, posizione, stato } = visite[0], conFoto = visite.find((v) => v.foto[0]);
     return {
       id, nome, posizione, stato, visite,
       note: visite.map((v) => v.note).join('\n'),
       raccolte: [...new Set(visite.flatMap((v) => v.raccolte))],
-      copertina: visite.find((v) => v.foto[0])?.foto[0],
+      copertina: conFoto?.foto[0],
+      ritaglio: conFoto?.ritaglio,
       voto: voti.length ? voti.reduce((a, b) => a + b, 0) / voti.length : null,
     };
   });
@@ -152,7 +155,7 @@ const daProvareTutti = () => luoghi().filter((l) => l.stato === 'da_provare');
 function scheda(r) {
   const sotto = [r.visite.length > 1 && contaVisite(r), nomiRaccolte(r).join(', ') || (haIndirizzo(r) ? r.posizione : '')].filter(Boolean).join(' · ');
   return html`<a class="scheda" href="#/ristorante/${r.id}">
-    <span class="miniatura">${r.copertina ? immagine(piccola(r.copertina)) : icona('piatto', 28)}</span>
+    <span class="miniatura">${r.copertina ? immagine(piccola(r.copertina), '', r.ritaglio) : icona('piatto', 28)}</span>
     <span class="scheda-testo"><b>${r.nome}</b>${sotto && html`<small>${sotto}</small>`}</span>
     ${r.stato === 'provato'
       ? html`<span class="voto" aria-label="Voto complessivo ${numero(r.voto)} su 5">${stella()}${numero(r.voto)}</span>`
@@ -202,9 +205,9 @@ function attivaOrdine() {
 
 function tessera(r) {
   const dentro = luoghi().filter((x) => x.raccolte.includes(r.id));
-  const foto = dentro.find((x) => x.copertina)?.copertina;
+  const { copertina: foto, ritaglio } = dentro.find((x) => x.copertina) ?? {};
   return html`<a class="tessera" href="#/raccolta/${r.id}">
-    <span class="miniatura ${foto ? '' : 'piena'}">${foto ? immagine(piccola(foto)) : icona('cartella', 40)}</span>
+    <span class="miniatura ${foto ? '' : 'piena'}">${foto ? immagine(piccola(foto), '', ritaglio) : icona('cartella', 40)}</span>
     <span><b>${r.nome}</b><small>${conta(dentro.length)}</small></span></a>`;
 }
 
@@ -250,9 +253,9 @@ function raccolta(id) {
   const r = archivio.raccolte.find((x) => x.id === id);
   if (!r) return sostituisci('#/raccolte');
   const dentro = luoghi().filter((x) => x.raccolte.includes(id));
-  const foto = dentro.find((x) => x.copertina)?.copertina;
+  const { copertina: foto, ritaglio } = dentro.find((x) => x.copertina) ?? {};
   app.innerHTML = html`<main class="pagina">
-    <div class="copertina bassa ${foto ? '' : 'piena'}">${foto ? immagine(foto) : icona('cartella', 64)}
+    <div class="copertina bassa ${foto ? '' : 'piena'}">${foto ? immagine(foto, '', ritaglio) : icona('cartella', 64)}
       <a class="tondo sinistra" href="#/raccolte" aria-label="Torna alle raccolte">${icona('indietro', 22)}</a>
       <button class="tondo destra" id="rinomina" aria-label="Cambia nome">${icona('modifica', 20)}</button></div>
     <header class="testata compatta"><h1>${r.nome}</h1><p class="tenue">${conta(dentro.length)}</p></header>
@@ -308,12 +311,12 @@ function ristorante(id) {
   const visita = (v) => {
     const riga = v.note.split('\n').find((x) => x.trim());
     return html`<a class="scheda" href="#/visita/${v.id}">
-      <span class="miniatura">${v.foto[0] ? immagine(piccola(v.foto[0])) : icona('piatto', 28)}</span>
+      <span class="miniatura">${v.foto[0] ? immagine(piccola(v.foto[0]), '', v.ritaglio) : icona('piatto', 28)}</span>
       <span class="scheda-testo"><b>${v.data_visita ? dataLunga(v.data_visita) : 'Senza data'}</b>${riga && html`<small>${riga}</small>`}</span>
       <span class="voto" aria-label="Voto ${numero(media(v))} su 5">${stella()}${numero(media(v))}</span></a>`;
   };
   app.innerHTML = html`<main>
-    <div class="copertina">${l.copertina ? immagine(l.copertina, `Foto di ${l.nome}`) : icona('piatto', 72)}
+    <div class="copertina">${l.copertina ? immagine(l.copertina, `Foto di ${l.nome}`, l.ritaglio) : icona('piatto', 72)}
       <button class="tondo sinistra" id="indietro" aria-label="Indietro">${icona('indietro', 22)}</button></div>
     <div class="dettaglio">
       <div class="intestazione"><div><h1>${l.nome}</h1><p class="tenue">${contaVisite(l)}</p>${etichette(l)}</div>
@@ -331,7 +334,7 @@ function dettaglio(id) {
   const luogo = luogoDi(r), altre = luogo.visite.filter((v) => v !== r);
   const provato = r.stato === 'provato';
   app.innerHTML = html`<main>
-    <div class="copertina">${r.foto[0] ? immagine(r.foto[0], `Foto di ${r.nome}`) : icona('piatto', 72)}
+    <div class="copertina">${r.foto[0] ? immagine(r.foto[0], `Foto di ${r.nome}`, r.ritaglio) : icona('piatto', 72)}
       <button class="tondo sinistra" id="indietro" aria-label="Indietro">${icona('indietro', 22)}</button>
       <a class="tondo destra" href="#/modifica/${id}" aria-label="Modifica">${icona('modifica', 20)}</a></div>
     <div class="dettaglio">
@@ -422,6 +425,8 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta, luogo } = {}) {
     ...Object.fromEntries(VOTI.map(([c]) => [c, r?.[c] ?? null])),
   };
   const provato = b.stato === 'provato';
+  // L'inquadratura di ogni foto provata come copertina: si salva solo quella della copertina scelta.
+  const ritagli = new Map(b.foto[0] && r.ritaglio ? [[b.foto[0], r.ritaglio]] : []);
   let toccato = false;
   app.innerHTML = html`<header class="barra"><button type="button" id="indietro" aria-label="Indietro">${icona('indietro')}</button><h1>${r && r.stato === b.stato ? 'Modifica' : r ? 'Dai i voti' : nuovaVisita ? 'Nuova visita' : provato ? 'Nuovo ristorante' : 'Da provare'}</h1></header>
   <form class="ristorante">
@@ -450,9 +455,10 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta, luogo } = {}) {
   const disegnaFoto = () => {
     const zona = $('.foto-modulo');
     zona.querySelectorAll('img[src^=blob]').forEach((i) => URL.revokeObjectURL(i.src));
-    zona.innerHTML = html`${b.foto.map((x, i) => html`<div>${typeof x === 'string' ? immagine(i ? piccola(x) : x) : html`<img src="${URL.createObjectURL(x.piccola)}" alt="">`}<button type="button" data-togli="${i}" aria-label="Togli la foto ${i + 1}">${icona('chiudi', 28)}</button><button type="button" data-copertina="${i}" aria-pressed="${i ? 'false' : 'true'}">${i ? 'Usa come copertina' : 'Copertina'}</button></div>`)}
+    zona.innerHTML = html`${b.foto.map((x, i) => html`<div>${typeof x === 'string' ? immagine(i ? piccola(x) : x) : html`<img src="${URL.createObjectURL(x.piccola)}" alt="">`}<button type="button" data-togli="${i}" aria-label="Togli la foto ${i + 1}">${icona('chiudi', 28)}</button><button type="button" data-copertina="${i}" aria-pressed="${i ? 'false' : 'true'}">${i ? 'Usa come copertina' : 'Copertina'}</button>${!i && html`<button type="button" data-ritaglia>Ritaglia</button>`}</div>`)}
       ${b.foto.length < MAX_FOTO && html`<label>${icona('foto', 28)}${b.foto.length ? 'Altra foto' : 'Aggiungi una foto'}<input type="file" accept="image/*" multiple></label>`}`;
     riempiFoto(zona);
+    if (b.foto.length) inquadra(zona.querySelector('img'), ritagli.get(b.foto[0]));
   };
 
   if (provato) {
@@ -474,9 +480,23 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta, luogo } = {}) {
       }
       toccato = true;
     });
-    $('.foto-modulo').addEventListener('click', (e) => {
+    $('.foto-modulo').addEventListener('click', async (e) => {
       const p = e.target.closest('button');
       if (!p || p.dataset.copertina === '0') return;
+      if ('ritaglia' in p.dataset) {
+        const foto = b.foto[0], locale = typeof foto !== 'string' && URL.createObjectURL(foto.grande);
+        await lavora(p, async () => {
+          const indirizzo = locale || (await dati.indirizziFoto([foto]))(foto);
+          if (!indirizzo) throw new Error('Non riesco ad aprire la foto. Riprova.');
+          const scelto = await scegliRitaglio(indirizzo, ritagli.get(foto));
+          if (scelto === undefined) return;
+          ritagli.set(foto, scelto);
+          toccato = true;
+          if (p.isConnected) inquadra(p.parentElement.querySelector('img'), scelto);
+        });
+        if (locale) URL.revokeObjectURL(locale);
+        return;
+      }
       const [scelta] = b.foto.splice(Number(p.dataset.togli ?? p.dataset.copertina), 1);
       if (p.dataset.copertina) b.foto.unshift(scelta);
       toccato = true;
@@ -524,6 +544,7 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta, luogo } = {}) {
           data_visita: provato && f.data_visita.value ? f.data_visita.value : null,
           ...Object.fromEntries(VOTI.map(([c]) => [c, provato ? b[c] : null])),
         };
+        if (provato) riga.ritaglio = ritagli.get(b.foto[0]) ?? null;
         if (!riga.nome) throw new Error('Scrivi il nome del ristorante.');
         // Quando un posto da provare diventa provato, torna in cima ai recenti.
         if (r?.stato === 'da_provare' && provato) riga.aggiunto_il = new Date().toISOString();

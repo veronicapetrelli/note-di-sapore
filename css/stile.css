@@ -109,7 +109,7 @@ button:disabled { opacity: .6; cursor: default; }
 .striscia .tessera .miniatura { height: 92px; }
 
 /* Dettaglio */
-.copertina { position: relative; height: 260px; background: var(--velo); color: var(--petrolio); display: flex; align-items: center; justify-content: center; }
+.copertina { position: relative; overflow: hidden; height: 260px; background: var(--velo); color: var(--petrolio); display: flex; align-items: center; justify-content: center; }
 .copertina.bassa { height: 210px; }
 .copertina > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .tondo { position: absolute; top: calc(var(--sopra) + 16px); width: 44px; height: 44px; border-radius: 22px; color: var(--petrolio); display: flex; align-items: center; justify-content: center; transition: transform .15s; }
@@ -160,6 +160,7 @@ button:disabled { opacity: .6; cursor: default; }
 .foto-modulo [data-togli] { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
 .foto-modulo [data-copertina] { position: absolute; left: 6px; right: 6px; bottom: 6px; min-height: 44px; padding: 0 8px; border-radius: 12px; background: rgb(255 255 255 / .94); color: var(--petrolio); font-size: 13px; font-weight: 600; }
 .foto-modulo [data-copertina][aria-pressed=true] { right: auto; padding: 0 14px; background: var(--petrolio); color: #fff; cursor: default; }
+.foto-modulo [data-ritaglia] { position: absolute; right: 6px; bottom: 6px; min-height: 44px; padding: 0 16px; border-radius: 12px; background: rgb(255 255 255 / .94); color: var(--petrolio); font-size: 13px; font-weight: 600; }
 .foto-modulo button .icona { width: 28px; height: 28px; padding: 5px; border-radius: 14px; background: #fff; color: var(--petrolio); stroke-width: 3; }
 .nome-proposte { position: relative; }
 .proposte { position: absolute; z-index: 1; top: calc(100% + 6px); left: 0; right: 0; padding: 6px; border-radius: 22px; background: #fff; box-shadow: var(--bordo-vetro), var(--ombra); }
@@ -191,6 +192,12 @@ dialog::backdrop { background: rgb(14 40 52 / .55); }
 dialog form { display: flex; flex-direction: column; gap: 16px; }
 .azioni { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .azioni button { min-height: 50px; padding: 0 10px; }
+.ritaglio[open] { display: flex; flex-direction: column; gap: 14px; }
+.ritaglio .tenue { font-size: 13px; }
+.riquadro { width: 100%; aspect-ratio: 3 / 2; border-radius: 18px; overflow: hidden; background: var(--velo); touch-action: none; cursor: grab; }
+.riquadro:active { cursor: grabbing; }
+.riquadro img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.campo input[type=range] { min-height: 44px; padding: 0; border: 0; background: none; accent-color: var(--petrolio); -webkit-appearance: auto; appearance: auto; }
 .condivisione[open] { display: flex; flex-direction: column; gap: 14px; }
 .condivisione .tenue { font-size: 13px; text-align: center; }
 .anteprima { min-height: 200px; display: flex; align-items: center; justify-content: center; }
