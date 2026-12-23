@@ -1,6 +1,6 @@
 # Note di sapore
 
-Il tuo diario dei ristoranti: voti a stelle (anche mezze), note, foto, raccolte e una lista di posti da provare. Ogni persona ha il proprio account e vede soltanto quello che ha salvato.
+Il tuo diario dei ristoranti: voti a stelle, note, foto, raccolte e una lista di posti da provare. Ogni persona ha il proprio account e vede soltanto quello che ha salvato.
 
 È una web app pensata per il telefono. Non richiede installazioni o compilazioni: GitHub Pages pubblica i file così come sono, mentre account, dati e foto stanno su Supabase.
 
