@@ -271,7 +271,7 @@ function raccolta(id) {
     ${dentro.length ? html`<div class="titolo-sezione"><h2>Ristoranti</h2>${sceltaOrdine()}</div><div class="elenco" id="elenco">${ordinati(dentro).map(scheda)}</div>
       <div class="elenco staccato"><a class="secondario" href="#/scegli/${id}">${icona('piu', 20)}Aggiungi ristoranti</a></div>`
       : html`<div class="vuoto"><p>Qui non c’è ancora nessun ristorante.</p><a class="primario" href="#/scegli/${id}">${icona('piu', 20)}Aggiungi ristoranti</a></div>`}
-    ${!r.preferiti && html`<div class="elenco staccato"><button class="testuale rosso" id="elimina">${icona('cestino', 20)}Elimina raccolta</button></div>`}
+    ${!r.preferiti && html`<div class="elenco"><button class="testuale rosso elimina" id="elimina">${icona('cestino', 16)}Elimina raccolta</button></div>`}
     </main>${menu('Raccolte')}`;
   attivaOrdine(dentro);
   alClic('#immagine', () => scegliImmagine(r));
@@ -414,9 +414,9 @@ function ristorante(id) {
     <div class="dettaglio">
       <div class="intestazione"><div><h1>${l.nome}</h1><p class="tenue">${contaVisite(l)}</p>${etichette(l)}</div>
         <div class="voto-grande" aria-label="Media delle visite ${numero(l.voto)} su 5"><b>${numero(l.voto)}</b><span>media</span></div></div>
-      <a class="primario" href="#/nuovo/visita/${id}">${icona('piu', 20)}Aggiungi una visita</a>
       <section><h2>Le tue visite</h2>${l.visite.map(visita)}</section>
       ${sezionePosizione(l)}
+      <a class="primario" href="#/nuovo/visita/${id}">${icona('piu', 20)}Aggiungi una visita</a>
     </div></main>`;
   alClic('#indietro', indietro);
 }
@@ -435,14 +435,14 @@ function dettaglio(id) {
         <p class="tenue">${!provato ? 'Da provare' : r.data_visita ? `Visita del ${dataLunga(r.data_visita)}` : 'Provato'}</p>
         ${etichette(luogo)}</div>
         ${provato && html`<div class="voto-grande" aria-label="Voto complessivo ${numero(media(r))} su 5"><b>${numero(media(r))}</b><span>su 5</span></div>`}</div>
-      ${provato ? html`<section class="voti" aria-label="Voti">${VOTI.map(([c, n]) => html`<div><span>${n}</span>${stelle(r[c])}<b aria-hidden="true">${numero(r[c])}</b></div>`)}</section>
-        <button class="secondario" id="condividi">${icona('condividi', 20)}Condividi</button>
-        ${!altre.length && html`<a class="secondario" href="#/nuovo/visita/${id}">${icona('piu', 20)}Aggiungi un’altra visita</a>`}`
+      ${provato ? html`<section class="voti" aria-label="Voti">${VOTI.map(([c, n]) => html`<div><span>${n}</span>${stelle(r[c])}<b aria-hidden="true">${numero(r[c])}</b></div>`)}</section>`
         : html`<a class="primario" href="#/modifica/${id}/voti">${icona('fatto', 20)}L’ho provato, do i voti</a>`}
-      ${r.note && html`<section><h2>Note</h2><p class="note">${r.note}</p></section>`}
       ${r.foto.length > 1 && html`<section><h2>Foto</h2><div class="galleria">${r.foto.map((f, i) => html`<button data-apri="${f}" aria-label="Apri la foto ${i + 1}">${immagine(piccola(f))}</button>`)}</div></section>`}
       ${sezionePosizione(r)}
-      <button class="testuale rosso" id="elimina">${icona('cestino', 20)}${altre.length ? 'Elimina questa visita' : 'Elimina ristorante'}</button>
+      ${r.note && html`<section><h2>Note</h2><p class="note">${r.note}</p></section>`}
+      ${provato && html`<div class="comandi">${!altre.length && html`<a class="primario" href="#/nuovo/visita/${id}">${icona('piu', 20)}Aggiungi un’altra visita</a>`}
+        <button class="secondario" id="condividi">${icona('condividi', 20)}Condividi</button></div>`}
+      <button class="testuale rosso elimina" id="elimina">${icona('cestino', 16)}${altre.length ? 'Elimina questa visita' : 'Elimina ristorante'}</button>
     </div></main>`;
   alClic('#indietro', indietro);
   alClic('#condividi', () => condividi(r));
