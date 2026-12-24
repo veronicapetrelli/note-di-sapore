@@ -244,7 +244,6 @@ function home() {
     ${casella('Cerca un ristorante')}<div id="risultati" hidden></div><div id="contenuto">
     ${tutti.length ? html`<div class="titolo-sezione"><h2>I tuoi ristoranti</h2>${sceltaOrdine()}</div><div class="elenco" id="elenco">${tutti.map(scheda)}</div>`
       : html`<div class="vuoto"><p>${attesa ? 'Non hai ancora dato voti.' : 'Il tuo diario è ancora vuoto.'} Aggiungi il primo ristorante che hai provato.</p><a class="primario" href="#/nuovo">${icona('piu', 20)}Aggiungi ristorante</a></div>`}
-    ${archivio.raccolte.length > 0 && html`<div class="titolo-sezione"><h2>Le tue raccolte</h2><a href="#/raccolte">Vedi tutte${icona('avanti', 16)}</a></div><div class="striscia">${archivio.raccolte.map(tessera)}</div>`}
     </div></main>${menu('Home')}`;
   attivaRicerca(luoghi());
   attivaOrdine(tutti);
