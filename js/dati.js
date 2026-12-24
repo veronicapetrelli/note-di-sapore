@@ -112,10 +112,21 @@ async function leggiTutto(tabella, ordine) {
   }
 }
 
+// Preferiti è sempre la prima, le altre sono in ordine alfabetico.
+const inOrdine = (raccolte) => raccolte.sort((a, b) => b.preferiti - a.preferiti || a.nome.localeCompare(b.nome, 'it'));
+
+// Ogni account trova già pronta la raccolta Preferiti.
+async function conPreferiti(raccolte) {
+  if (raccolte.some((r) => r.preferiti)) return raccolte;
+  const { data } = await sb.from('raccolte').insert({ nome: 'Preferiti', preferiti: true }).select().single();
+  // Se nel frattempo l'ha creata un altro dispositivo, basta rileggere.
+  return data ? [...raccolte, data] : leggiTutto('raccolte', 'creata_il');
+}
+
 export async function carica() {
   const [ristoranti, raccolte] = await Promise.all([leggiTutto('ristoranti', 'aggiunto_il'), leggiTutto('raccolte', 'creata_il')]);
   archivio.ristoranti = ristoranti;
-  archivio.raccolte = raccolte.sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+  archivio.raccolte = inOrdine(await conPreferiti(raccolte));
 }
 
 export const VOTI = [['voto_location', 'Location'], ['voto_servizio', 'Servizio'], ['voto_menu', 'Menu'], ['voto_conto', 'Conto']];
@@ -130,7 +141,7 @@ export function media(r) {
 
 export async function creaRaccolta(nome) {
   const nuova = await esegui(sb.from('raccolte').insert({ nome }).select().single());
-  archivio.raccolte = [...archivio.raccolte, nuova].sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+  archivio.raccolte = inOrdine([...archivio.raccolte, nuova]);
   return nuova;
 }
 

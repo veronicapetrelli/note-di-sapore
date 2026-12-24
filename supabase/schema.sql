@@ -7,7 +7,8 @@ create table public.raccolte (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   nome text not null check (char_length(btrim(nome)) between 1 and 60),
-  creata_il timestamptz not null default now()
+  creata_il timestamptz not null default now(),
+  preferiti boolean not null default false
 );
 
 create table public.ristoranti (
@@ -29,6 +30,8 @@ create table public.ristoranti (
 );
 
 create index on public.raccolte (user_id);
+-- Ogni persona ha una sola raccolta Preferiti: la crea l'app al primo accesso.
+create unique index raccolte_preferiti on public.raccolte (user_id) where preferiti;
 create index on public.ristoranti (user_id);
 
 -- Quando si elimina una raccolta, i ristoranti restano: si toglie solo il collegamento.

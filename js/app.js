@@ -8,6 +8,7 @@ import { inquadra, scegliRitaglio } from './ritaglio.js';
 
 const app = document.getElementById('app');
 const MAX_FOTO = 5;
+const MAX_PREFERITI = 5;
 let caricato = false;
 let recupero = dati.linkRecupero;
 let ordine = 'recenti';
@@ -122,6 +123,15 @@ function menu(attuale) {
 }
 const testata = (titolo, sotto) => html`<header class="testata"><h1>${titolo}</h1><p class="tenue">${sotto}</p></header>`;
 const conta = (n) => n === 0 ? 'Ancora vuota' : n === 1 ? '1 ristorante' : `${n} ristoranti`;
+const contaRaccolta = (r, n) => r.preferiti ? `${n} di ${MAX_PREFERITI} ristoranti` : conta(n);
+const disegnoRaccolta = (r) => r.preferiti ? 'cuore' : 'cartella';
+const PREFERITI_PIENI = `Nei Preferiti ci stanno al massimo ${MAX_PREFERITI} ristoranti. Per aggiungerne uno, prima togline un altro.`;
+// Si contano i ristoranti, non le visite. suo(l) riconosce quello che si sta modificando: se c'è già, non occupa un posto nuovo.
+function postoNeiPreferiti(suo = () => false) {
+  const id = archivio.raccolte.find((x) => x.preferiti)?.id;
+  const dentro = luoghi().filter((l) => l.raccolte.includes(id));
+  return dentro.some(suo) || dentro.length < MAX_PREFERITI;
+}
 const nomiRaccolte = (r) => archivio.raccolte.filter((x) => r.raccolte.includes(x.id)).map((x) => x.nome);
 const haIndirizzo = (r) => r.posizione && !/https?:\/\//i.test(r.posizione);
 const normale = (t) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
@@ -211,8 +221,8 @@ function tessera(r) {
   const dentro = luoghi().filter((x) => x.raccolte.includes(r.id));
   const { copertina: foto, ritaglio } = dentro.find((x) => x.copertina) ?? {};
   return html`<a class="tessera" href="#/raccolta/${r.id}">
-    <span class="miniatura ${foto ? '' : 'piena'}">${foto ? immagine(piccola(foto), '', ritaglio) : icona('cartella', 40)}</span>
-    <span><b>${r.nome}</b><small>${conta(dentro.length)}</small></span></a>`;
+    <span class="miniatura ${foto ? '' : 'piena'}">${foto ? immagine(piccola(foto), '', ritaglio) : icona(disegnoRaccolta(r), 40)}</span>
+    <span><b>${r.nome}</b><small>${contaRaccolta(r, dentro.length)}</small></span></a>`;
 }
 
 async function chiediRaccolta() {
@@ -252,14 +262,14 @@ function raccolta(id) {
   const dentro = luoghi().filter((x) => x.raccolte.includes(id));
   const { copertina: foto, ritaglio } = dentro.find((x) => x.copertina) ?? {};
   app.innerHTML = html`<main class="pagina">
-    <div class="copertina bassa ${foto ? '' : 'piena'}">${foto ? immagine(foto, '', ritaglio) : icona('cartella', 64)}
+    <div class="copertina bassa ${foto ? '' : 'piena'}">${foto ? immagine(foto, '', ritaglio) : icona(disegnoRaccolta(r), 64)}
       <a class="tondo sinistra" href="#/raccolte" aria-label="Torna alle raccolte">${icona('indietro', 22)}</a>
-      <button class="tondo destra" id="rinomina" aria-label="Cambia nome">${icona('modifica', 20)}</button></div>
-    <header class="testata compatta"><h1>${r.nome}</h1><p class="tenue">${conta(dentro.length)}</p></header>
+      ${!r.preferiti && html`<button class="tondo destra" id="rinomina" aria-label="Cambia nome">${icona('modifica', 20)}</button>`}</div>
+    <header class="testata compatta"><h1>${r.nome}</h1><p class="tenue">${contaRaccolta(r, dentro.length)}</p></header>
     ${dentro.length ? html`<div class="titolo-sezione"><h2>Ristoranti</h2>${sceltaOrdine()}</div><div class="elenco" id="elenco">${ordinati(dentro).map(scheda)}</div>
       <div class="elenco staccato"><a class="secondario" href="#/scegli/${id}">${icona('piu', 20)}Aggiungi ristoranti</a></div>`
       : html`<div class="vuoto"><p>Qui non c’è ancora nessun ristorante.</p><a class="primario" href="#/scegli/${id}">${icona('piu', 20)}Aggiungi ristoranti</a></div>`}
-    <div class="elenco staccato"><button class="testuale rosso" id="elimina">${icona('cestino', 20)}Elimina raccolta</button></div>
+    ${!r.preferiti && html`<div class="elenco staccato"><button class="testuale rosso" id="elimina">${icona('cestino', 20)}Elimina raccolta</button></div>`}
     </main>${menu('Raccolte')}`;
   attivaOrdine(dentro);
   alClic('#rinomina', async (e) => {
@@ -287,16 +297,27 @@ function scegli(id) {
     <span class="spunta">${icona('fatto', 18)}</span></label>`;
   const nuovo = html`<a class="testuale" href="#/nuovo/raccolta/${id}">${icona('piu', 20)}Crea un ristorante nuovo</a>`;
   app.innerHTML = html`<header class="barra"><button type="button" id="indietro" aria-label="Indietro">${icona('indietro')}</button><h1>${r.nome}</h1></header>
-    ${tutti.length ? html`<p class="tenue guida">Tocca i ristoranti da tenere in questa raccolta.</p>${casella('Cerca un ristorante')}
+    ${tutti.length ? html`<p class="tenue guida" role="status"></p>${casella('Cerca un ristorante')}
       <div class="elenco staccato" id="elenco">${tutti.map(riga)}</div><div class="elenco staccato">${nuovo}</div>
       <div class="fondo"><p class="errore" role="alert"></p><button class="primario" id="salva">Salva</button></div>`
       : html`<div class="vuoto"><p>Non hai ancora salvato nessun ristorante.</p>${nuovo}</div>`}`;
+  const guida = () => {
+    if (tutti.length) $('.guida').textContent = r.preferiti ? `Scegli i tuoi preferiti: ${scelti.size} di ${MAX_PREFERITI}.` : 'Tocca i ristoranti da tenere in questa raccolta.';
+  };
+  guida();
   const torna = () => { if (passi > 0) indietro(); else sostituisci(`#/raccolta/${id}`); };
   alClic('#indietro', async () => {
     if (!cambiati().length || await chiedi({ titolo: 'Uscire senza salvare?', testo: 'Le modifiche andranno perse.', conferma: 'Esci', pericolo: true })) torna();
   });
   if (!tutti.length) return;
-  $('#elenco').addEventListener('change', (e) => { if (e.target.checked) scelti.add(e.target.value); else scelti.delete(e.target.value); });
+  $('#elenco').addEventListener('change', (e) => {
+    if (e.target.checked && r.preferiti && scelti.size >= MAX_PREFERITI) {
+      e.target.checked = false;
+      avvisa(PREFERITI_PIENI);
+    } else if (e.target.checked) scelti.add(e.target.value);
+    else scelti.delete(e.target.value);
+    guida();
+  });
   $('.ricerca input').addEventListener('input', (e) => {
     const trovati = filtra(tutti, e.target.value);
     $('#elenco').innerHTML = trovati.length ? html`${trovati.map(riga)}` : html`<p class="attesa">Nessun ristorante trovato.</p>`;
@@ -455,6 +476,8 @@ function apriFoto(percorso) {
 function modificaRistorante(r, { stato, raccolta: idRaccolta, luogo } = {}) {
   luogo ??= r && luogoDi(r);
   const nuovaVisita = !r && luogo;
+  const preferiti = archivio.raccolte.find((x) => x.preferiti)?.id;
+  if (idRaccolta && idRaccolta === preferiti && !postoNeiPreferiti()) { idRaccolta = null; avvisa(PREFERITI_PIENI); }
   const b = {
     stato: stato ?? r?.stato ?? 'provato',
     foto: [...(r?.foto ?? [])],
@@ -507,6 +530,7 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta, luogo } = {}) {
       const p = e.target.closest('button');
       if (!p) return;
       if (p.dataset.id) {
+        if (p.dataset.id === preferiti && !b.raccolte.has(preferiti) && !postoNeiPreferiti((l) => luogo && l.visite.some((v) => luogo.visite.some((w) => w.id === v.id)))) return avvisa(PREFERITI_PIENI);
         if (!b.raccolte.delete(p.dataset.id)) b.raccolte.add(p.dataset.id);
         p.setAttribute('aria-pressed', b.raccolte.has(p.dataset.id));
       } else {
@@ -585,6 +609,7 @@ function modificaRistorante(r, { stato, raccolta: idRaccolta, luogo } = {}) {
         if (!riga.nome) throw new Error('Scrivi il nome del ristorante.');
         // Quando un posto da provare diventa provato, torna in cima ai recenti.
         if (r?.stato === 'da_provare' && provato) riga.aggiunto_il = new Date().toISOString();
+        if (riga.raccolte.includes(preferiti) && !postoNeiPreferiti((l) => chiave(l) === chiave(riga) || l.visite.some((v) => v.id === r?.id))) throw new Error(PREFERITI_PIENI);
         const comuni = { nome: riga.nome, posizione: riga.posizione, raccolte: riga.raccolte };
         // Una visita nuova tocca le altre solo se il ristorante è rimasto quello scelto.
         if (provato && luogo && (r || chiave(riga) === chiave(luogo))) {

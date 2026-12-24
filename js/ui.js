@@ -21,6 +21,7 @@ const DISEGNI = {
   home: '<path d="M4 10.8L12 4l8 6.8V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
   cartella: '<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6L11.5 8h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
   segnalibro: '<path d="M7.5 4h9A1.5 1.5 0 0 1 18 5.5V20l-6-4.5L6 20V5.5A1.5 1.5 0 0 1 7.5 4z"/>',
+  cuore: '<path d="M12 20l-7.4-7.4a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9a4.6 4.6 0 0 1 6.5 6.5z"/>',
   persona: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-3.8 3.3-5.8 7-5.8s6.4 2 7 5.8"/>',
   piu: '<path d="M12 5v14M5 12h14"/>',
   cerca: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
