@@ -256,8 +256,9 @@ function raccolta(id) {
       <a class="tondo sinistra" href="#/raccolte" aria-label="Torna alle raccolte">${icona('indietro', 22)}</a>
       <button class="tondo destra" id="rinomina" aria-label="Cambia nome">${icona('modifica', 20)}</button></div>
     <header class="testata compatta"><h1>${r.nome}</h1><p class="tenue">${conta(dentro.length)}</p></header>
-    ${dentro.length ? html`<div class="titolo-sezione"><h2>Ristoranti</h2>${sceltaOrdine()}</div><div class="elenco" id="elenco">${ordinati(dentro).map(scheda)}</div>`
-      : html`<div class="vuoto"><p>Qui non c’è ancora nessun ristorante.</p><a class="primario" href="#/nuovo/raccolta/${id}">${icona('piu', 20)}Aggiungi ristorante</a></div>`}
+    ${dentro.length ? html`<div class="titolo-sezione"><h2>Ristoranti</h2>${sceltaOrdine()}</div><div class="elenco" id="elenco">${ordinati(dentro).map(scheda)}</div>
+      <div class="elenco staccato"><a class="secondario" href="#/scegli/${id}">${icona('piu', 20)}Aggiungi ristoranti</a></div>`
+      : html`<div class="vuoto"><p>Qui non c’è ancora nessun ristorante.</p><a class="primario" href="#/scegli/${id}">${icona('piu', 20)}Aggiungi ristoranti</a></div>`}
     <div class="elenco staccato"><button class="testuale rosso" id="elimina">${icona('cestino', 20)}Elimina raccolta</button></div>
     </main>${menu('Raccolte')}`;
   attivaOrdine(dentro);
@@ -270,6 +271,45 @@ function raccolta(id) {
     if (await chiedi({ titolo: `Eliminare "${r.nome}"?`, testo: 'I ristoranti che contiene restano salvati.', conferma: 'Elimina', pericolo: true }))
       await lavora(pulsante, async () => { await dati.eliminaRaccolta(id); sostituisci('#/raccolte'); });
   });
+}
+
+// L'elenco dei ristoranti già salvati, da cui scegliere quelli da tenere nella raccolta.
+function scegli(id) {
+  const r = archivio.raccolte.find((x) => x.id === id);
+  if (!r) return sostituisci('#/raccolte');
+  const tutti = luoghi().sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+  const dentro = new Set(tutti.filter((l) => l.raccolte.includes(id)).map((l) => l.id));
+  const scelti = new Set(dentro);
+  const cambiati = () => tutti.filter((l) => dentro.has(l.id) !== scelti.has(l.id));
+  const riga = (l) => html`<label class="scheda scelta"><input type="checkbox" value="${l.id}" ${scelti.has(l.id) && html`checked`}>
+    <span class="miniatura">${l.copertina ? immagine(piccola(l.copertina), '', l.ritaglio) : icona('piatto', 28)}</span>
+    <span class="scheda-testo"><b>${l.nome}</b><small>${[l.stato === 'da_provare' && 'Da provare', haIndirizzo(l) && l.posizione].filter(Boolean).join(' · ')}</small></span>
+    <span class="spunta">${icona('fatto', 18)}</span></label>`;
+  const nuovo = html`<a class="testuale" href="#/nuovo/raccolta/${id}">${icona('piu', 20)}Crea un ristorante nuovo</a>`;
+  app.innerHTML = html`<header class="barra"><button type="button" id="indietro" aria-label="Indietro">${icona('indietro')}</button><h1>${r.nome}</h1></header>
+    ${tutti.length ? html`<p class="tenue guida">Tocca i ristoranti da tenere in questa raccolta.</p>${casella('Cerca un ristorante')}
+      <div class="elenco staccato" id="elenco">${tutti.map(riga)}</div><div class="elenco staccato">${nuovo}</div>
+      <div class="fondo"><p class="errore" role="alert"></p><button class="primario" id="salva">Salva</button></div>`
+      : html`<div class="vuoto"><p>Non hai ancora salvato nessun ristorante.</p>${nuovo}</div>`}`;
+  const torna = () => { if (passi > 0) indietro(); else sostituisci(`#/raccolta/${id}`); };
+  alClic('#indietro', async () => {
+    if (!cambiati().length || await chiedi({ titolo: 'Uscire senza salvare?', testo: 'Le modifiche andranno perse.', conferma: 'Esci', pericolo: true })) torna();
+  });
+  if (!tutti.length) return;
+  $('#elenco').addEventListener('change', (e) => { if (e.target.checked) scelti.add(e.target.value); else scelti.delete(e.target.value); });
+  $('.ricerca input').addEventListener('input', (e) => {
+    const trovati = filtra(tutti, e.target.value);
+    $('#elenco').innerHTML = trovati.length ? html`${trovati.map(riga)}` : html`<p class="attesa">Nessun ristorante trovato.</p>`;
+    riempiFoto($('#elenco'));
+  });
+  alClic('#salva', (e) => lavora(e.currentTarget, async () => {
+    for (const l of cambiati()) {
+      await dati.allineaVisite(l.visite, { raccolte: scelti.has(l.id) ? [...l.raccolte, id] : l.raccolte.filter((x) => x !== id) });
+      if (scelti.has(l.id)) dentro.add(l.id); else dentro.delete(l.id);
+    }
+    avvisa('Raccolta aggiornata.');
+    torna();
+  }, $('.fondo .errore')));
 }
 
 function schedaDaProvare(r) {
@@ -600,7 +640,7 @@ let passi = 0;
 const indietro = () => { if (passi > 0) { passi -= 2; history.back(); } else sostituisci('#/'); };
 
 const PAGINE = {
-  '': home, raccolte, raccolta, 'da-provare': daProvare, profilo, 'cambia-password': cambiaPassword, ristorante, visita: dettaglio,
+  '': home, raccolte, raccolta, scegli, 'da-provare': daProvare, profilo, 'cambia-password': cambiaPassword, ristorante, visita: dettaglio,
   nuovo: (tipo, id) => {
     const luogo = tipo === 'visita' && luoghi().find((l) => l.stato === 'provato' && l.visite.some((v) => v.id === id));
     if (tipo === 'visita' && !luogo) return sostituisci('#/');

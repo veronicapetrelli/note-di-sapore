@@ -84,6 +84,15 @@ button:disabled { opacity: .6; cursor: default; }
 .pillola { min-height: 44px; max-width: 100%; padding: 6px 16px; border-radius: 22px; border: 1px solid var(--petrolio); background: #fff; color: var(--petrolio); font-size: 14px; font-weight: 600; }
 .pillola[aria-pressed="true"] { background: var(--petrolio); color: #fff; }
 .pillola.nuova { border-style: dashed; }
+.scelta { position: relative; cursor: pointer; }
+.scelta input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.scelta:focus-within:has(:focus-visible) { outline: 3px solid var(--giallo); outline-offset: 2px; }
+.spunta { flex-shrink: 0; width: 28px; height: 28px; margin-right: 8px; border-radius: 14px; border: 1.5px solid #7C909B; color: transparent; display: flex; align-items: center; justify-content: center; }
+.scelta input:checked ~ .spunta { background: var(--petrolio); border-color: var(--petrolio); color: #fff; }
+.guida { padding: 0 24px 16px; text-align: center; }
+.fondo { position: sticky; bottom: 0; margin-top: auto; padding: 14px 24px calc(max(var(--sotto), 14px) + 6px); }
+.fondo .primario { width: 100%; }
+.fondo .errore { margin-bottom: 10px; padding: 10px 16px; border-radius: 16px; background: #fff; }
 .vuoto { margin: 24px; padding: 28px 20px; border-radius: 26px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 
 /* Schede negli elenchi */
