@@ -128,6 +128,7 @@ button:disabled { opacity: .6; cursor: default; }
 .tondo { position: absolute; top: calc(var(--sopra) + 16px); width: 44px; height: 44px; border-radius: 22px; color: var(--petrolio); display: flex; align-items: center; justify-content: center; transition: transform .15s; }
 .tondo.sinistra { left: 20px; }
 .tondo.destra { right: 20px; }
+.tondo.seconda { right: 74px; }
 .dettaglio { padding: 24px 24px calc(var(--sotto) + 32px); display: flex; flex-direction: column; gap: 26px; }
 .dettaglio section { display: flex; flex-direction: column; gap: 10px; }
 .intestazione { display: flex; align-items: flex-start; gap: 16px; }
@@ -205,6 +206,10 @@ dialog::backdrop { background: rgb(14 40 52 / .55); }
 dialog form { display: flex; flex-direction: column; gap: 16px; }
 .azioni { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .azioni button { min-height: 50px; padding: 0 10px; }
+.scelte[open] { display: flex; flex-direction: column; gap: 12px; }
+.scelte label { position: relative; cursor: pointer; }
+.scelte input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.scelte label:focus-within:has(:focus-visible) { outline: 3px solid var(--giallo); outline-offset: 2px; }
 .ritaglio[open] { display: flex; flex-direction: column; gap: 14px; }
 .ritaglio .tenue { font-size: 13px; }
 .riquadro { width: 100%; aspect-ratio: 3 / 2; border-radius: 18px; overflow: hidden; background: var(--velo); touch-action: none; cursor: grab; }

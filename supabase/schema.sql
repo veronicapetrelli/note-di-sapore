@@ -8,7 +8,9 @@ create table public.raccolte (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   nome text not null check (char_length(btrim(nome)) between 1 and 60),
   creata_il timestamptz not null default now(),
-  preferiti boolean not null default false
+  preferiti boolean not null default false,
+  foto text, -- immagine scelta, vuota se si usa quella di un ristorante
+  ritaglio jsonb check (jsonb_typeof(ritaglio) = 'object')
 );
 
 create table public.ristoranti (

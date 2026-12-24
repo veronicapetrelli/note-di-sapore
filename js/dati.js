@@ -150,8 +150,24 @@ export async function rinominaRaccolta(id, nome) {
   await carica();
 }
 
+// foto: una nuova ({ grande, piccola }), quella attuale (testo) o null per tornare all'immagine automatica.
+export async function cambiaImmagine(raccolta, foto, ritaglio = null) {
+  const caricate = [];
+  try {
+    const percorso = foto && typeof foto !== 'string' ? await caricaFoto(foto, caricate) : foto;
+    const nuova = await esegui(sb.from('raccolte').update({ foto: percorso, ritaglio }).eq('id', raccolta.id).select().single());
+    archivio.raccolte = archivio.raccolte.map((r) => r.id === nuova.id ? nuova : r);
+    if (raccolta.foto && raccolta.foto !== percorso) await togliFoto([raccolta.foto]);
+  } catch (errore) {
+    await togliFoto(caricate);
+    throw errore;
+  }
+}
+
 export async function eliminaRaccolta(id) {
+  const foto = archivio.raccolte.find((r) => r.id === id)?.foto;
   await esegui(sb.from('raccolte').delete().eq('id', id));
+  if (foto) await togliFoto([foto]);
   await carica();
 }
 
@@ -166,6 +182,16 @@ async function togliFoto(percorsi) {
   if (error) console.error(error);
 }
 
+// Il percorso si segna in caricate prima di iniziare, così un caricamento a metà si può ripulire.
+async function caricaFoto(f, caricate) {
+  const percorso = `${archivio.utente.id}/${crypto.randomUUID()}.jpg`;
+  caricate.push(percorso);
+  const opzioni = { contentType: 'image/jpeg', cacheControl: '31536000' };
+  await esegui(sb.storage.from('foto').upload(percorso, f.grande, opzioni));
+  await esegui(sb.storage.from('foto').upload(piccola(percorso), f.piccola, opzioni));
+  return percorso;
+}
+
 // foto: elenco di percorsi già caricati (testo) e foto nuove ({ grande, piccola }).
 export async function salvaRistorante(dati, foto, precedente) {
   const caricate = [];
@@ -173,12 +199,7 @@ export async function salvaRistorante(dati, foto, precedente) {
     const percorsi = [];
     for (const f of foto) {
       if (typeof f === 'string') { percorsi.push(f); continue; }
-      const percorso = `${archivio.utente.id}/${crypto.randomUUID()}.jpg`;
-      caricate.push(percorso);
-      const opzioni = { contentType: 'image/jpeg', cacheControl: '31536000' };
-      await esegui(sb.storage.from('foto').upload(percorso, f.grande, opzioni));
-      await esegui(sb.storage.from('foto').upload(piccola(percorso), f.piccola, opzioni));
-      percorsi.push(percorso);
+      percorsi.push(await caricaFoto(f, caricate));
     }
     const riga = { ...dati, foto: percorsi };
     const richiesta = precedente ? sb.from('ristoranti').update(riga).eq('id', precedente.id) : sb.from('ristoranti').insert(riga);

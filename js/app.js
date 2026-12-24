@@ -124,6 +124,8 @@ function menu(attuale) {
 const testata = (titolo, sotto) => html`<header class="testata"><h1>${titolo}</h1><p class="tenue">${sotto}</p></header>`;
 const conta = (n) => n === 0 ? 'Ancora vuota' : n === 1 ? '1 ristorante' : `${n} ristoranti`;
 const contaRaccolta = (r, n) => r.preferiti ? `${n} di ${MAX_PREFERITI} ristoranti` : conta(n);
+// L'immagine scelta per la raccolta, altrimenti la copertina del primo ristorante che ne ha una.
+const immagineRaccolta = (r, dentro) => r.foto ? { copertina: r.foto, ritaglio: r.ritaglio } : dentro.find((x) => x.copertina) ?? {};
 const disegnoRaccolta = (r) => r.preferiti ? 'cuore' : 'cartella';
 const PREFERITI_PIENI = `Nei Preferiti ci stanno al massimo ${MAX_PREFERITI} ristoranti. Per aggiungerne uno, prima togline un altro.`;
 // Si contano i ristoranti, non le visite. suo(l) riconosce quello che si sta modificando: se c'è già, non occupa un posto nuovo.
@@ -219,7 +221,7 @@ function attivaOrdine(elenco) {
 
 function tessera(r) {
   const dentro = luoghi().filter((x) => x.raccolte.includes(r.id));
-  const { copertina: foto, ritaglio } = dentro.find((x) => x.copertina) ?? {};
+  const { copertina: foto, ritaglio } = immagineRaccolta(r, dentro);
   return html`<a class="tessera" href="#/raccolta/${r.id}">
     <span class="miniatura ${foto ? '' : 'piena'}">${foto ? immagine(piccola(foto), '', ritaglio) : icona(disegnoRaccolta(r), 40)}</span>
     <span><b>${r.nome}</b><small>${contaRaccolta(r, dentro.length)}</small></span></a>`;
@@ -260,10 +262,11 @@ function raccolta(id) {
   const r = archivio.raccolte.find((x) => x.id === id);
   if (!r) return sostituisci('#/raccolte');
   const dentro = luoghi().filter((x) => x.raccolte.includes(id));
-  const { copertina: foto, ritaglio } = dentro.find((x) => x.copertina) ?? {};
+  const { copertina: foto, ritaglio } = immagineRaccolta(r, dentro);
   app.innerHTML = html`<main class="pagina">
     <div class="copertina bassa ${foto ? '' : 'piena'}">${foto ? immagine(foto, '', ritaglio) : icona(disegnoRaccolta(r), 64)}
       <a class="tondo sinistra" href="#/raccolte" aria-label="Torna alle raccolte">${icona('indietro', 22)}</a>
+      <button class="tondo destra ${r.preferiti ? '' : 'seconda'}" id="immagine" aria-label="Cambia immagine">${icona('foto', 20)}</button>
       ${!r.preferiti && html`<button class="tondo destra" id="rinomina" aria-label="Cambia nome">${icona('modifica', 20)}</button>`}</div>
     <header class="testata compatta"><h1>${r.nome}</h1><p class="tenue">${contaRaccolta(r, dentro.length)}</p></header>
     ${dentro.length ? html`<div class="titolo-sezione"><h2>Ristoranti</h2>${sceltaOrdine()}</div><div class="elenco" id="elenco">${ordinati(dentro).map(scheda)}</div>
@@ -272,6 +275,7 @@ function raccolta(id) {
     ${!r.preferiti && html`<div class="elenco staccato"><button class="testuale rosso" id="elimina">${icona('cestino', 20)}Elimina raccolta</button></div>`}
     </main>${menu('Raccolte')}`;
   attivaOrdine(dentro);
+  alClic('#immagine', () => scegliImmagine(r));
   alClic('#rinomina', async (e) => {
     const nome = await chiedi({ titolo: 'Cambia nome', conferma: 'Salva', campo: { etichetta: 'Nome della raccolta', valore: r.nome } });
     if (nome) await lavora(e.target.closest('button'), async () => { await dati.rinominaRaccolta(id, nome); mostra(true); });
@@ -281,6 +285,38 @@ function raccolta(id) {
     if (await chiedi({ titolo: `Eliminare "${r.nome}"?`, testo: 'I ristoranti che contiene restano salvati.', conferma: 'Elimina', pericolo: true }))
       await lavora(pulsante, async () => { await dati.eliminaRaccolta(id); sostituisci('#/raccolte'); });
   });
+}
+
+function scegliImmagine(r) {
+  const d = document.createElement('dialog');
+  d.className = 'scelte';
+  d.innerHTML = html`<h2>Immagine della raccolta</h2>
+    <p>${r.foto ? 'Stai usando una foto scelta da te.' : 'Ora si vede la copertina di un ristorante della raccolta, se c’è.'}</p>
+    <p class="errore" role="alert"></p>
+    <label class="primario">${icona('foto', 20)}<span>${r.foto ? 'Scegli un’altra foto' : 'Scegli dalla galleria'}</span><input type="file" accept="image/*"></label>
+    ${r.foto && html`<button type="button" class="secondario" id="ritaglia">Ritaglia</button><button type="button" class="secondario" id="automatica">Torna a quella automatica</button>`}
+    <button type="button" class="testuale">Chiudi</button>`;
+  document.body.append(d);
+  const errore = d.querySelector('.errore'), campoFoto = d.querySelector('input'), testo = d.querySelector('label span');
+  const salva = async (azione) => {
+    const comandi = [...d.querySelectorAll('button, input')], prima = testo.textContent;
+    comandi.forEach((x) => { x.disabled = true; });
+    errore.textContent = '';
+    testo.textContent = 'Salvo…';
+    try { await azione(); avvisa('Immagine aggiornata.'); d.close(); if (location.hash === `#/raccolta/${r.id}`) mostra(true); }
+    catch (e) { errore.textContent = e.message; testo.textContent = prima; campoFoto.value = ''; comandi.forEach((x) => { x.disabled = false; }); }
+  };
+  campoFoto.addEventListener('change', () => { if (campoFoto.files[0]) salva(async () => dati.cambiaImmagine(r, await preparaFoto(campoFoto.files[0]))); });
+  d.querySelector('#automatica')?.addEventListener('click', () => salva(() => dati.cambiaImmagine(r, null)));
+  d.querySelector('#ritaglia')?.addEventListener('click', async () => {
+    try {
+      const scelto = await scegliRitaglio((await dati.indirizziFoto([r.foto]))(r.foto), r.ritaglio);
+      if (scelto !== undefined) await salva(() => dati.cambiaImmagine(r, r.foto, scelto));
+    } catch (e) { errore.textContent = e.message; }
+  });
+  d.querySelector('.testuale').addEventListener('click', () => d.close());
+  d.addEventListener('close', () => d.remove());
+  d.showModal();
 }
 
 // L'elenco dei ristoranti già salvati, da cui scegliere quelli da tenere nella raccolta.
