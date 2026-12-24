@@ -117,7 +117,7 @@ function menu(attuale) {
   const voce = (nome, percorso, disegno) => html`<a href="${percorso}" ${nome === attuale ? html`aria-current="page"` : ''}>${icona(disegno, 26)}${nome}</a>`;
   return html`<nav class="menu" aria-label="Menu principale">
     ${voce('Home', '#/', 'home')}${voce('Raccolte', '#/raccolte', 'cartella')}
-    <a class="aggiungi" href="${attuale === 'Da provare' ? '#/nuovo/da-provare' : '#/nuovo'}" aria-label="Aggiungi un ristorante">${icona('piu', 26)}</a>
+    <a class="aggiungi" href="#/nuovo" aria-label="Aggiungi un ristorante">${icona('piu', 26)}</a>
     ${voce('Da provare', '#/da-provare', 'segnalibro')}${voce('Profilo', '#/profilo', 'persona')}
   </nav>`;
 }
@@ -252,7 +252,7 @@ function home() {
 function raccolte() {
   app.innerHTML = html`<main class="pagina">${testata('Raccolte', 'Le tue liste, come vuoi tu')}
     ${casella('Cerca un ristorante')}<div id="risultati" hidden></div>
-    <div id="contenuto" class="tessere">${archivio.raccolte.map(tessera)}<button class="larga">${icona('piu', 20)}Nuova raccolta</button></div></main>${menu('Raccolte')}`;
+    <div id="contenuto" class="tessere"><button class="larga">${icona('piu', 20)}Nuova raccolta</button>${archivio.raccolte.map(tessera)}</div></main>${menu('Raccolte')}`;
   attivaRicerca(luoghi());
   alClic('.larga', async () => { const r = await chiediRaccolta(); if (r) vai(`#/raccolta/${r.id}`); });
 }
@@ -378,7 +378,7 @@ function schedaDaProvare(r) {
 function daProvare() {
   const elenco = daProvareTutti();
   app.innerHTML = html`<main class="pagina">${testata('Da provare', 'I posti in cui vuoi andare')}
-    ${elenco.length ? html`${casella('Cerca tra quelli da provare')}<div id="risultati" hidden></div><div id="contenuto" class="elenco staccato">${elenco.map(schedaDaProvare)}</div>`
+    ${elenco.length ? html`${casella('Cerca tra quelli da provare')}<div id="risultati" hidden></div><div id="contenuto" class="elenco staccato"><a class="larga" href="#/nuovo/da-provare">${icona('piu', 20)}Aggiungi un posto da provare</a>${elenco.map(schedaDaProvare)}</div>`
       : html`<div class="vuoto"><p>Hai sentito parlare di un posto interessante? Salvalo qui per non dimenticarlo.</p><a class="primario" href="#/nuovo/da-provare">${icona('piu', 20)}Aggiungi un posto</a></div>`}
     </main>${menu('Da provare')}`;
   if (elenco.length) attivaRicerca(elenco, schedaDaProvare);

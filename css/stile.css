@@ -109,7 +109,7 @@ button:disabled { opacity: .6; cursor: default; }
 .da-provare .riga { display: flex; gap: 12px; align-items: center; color: var(--testo); }
 .da-provare .secondario { min-height: 44px; font-size: 15px; }
 .tessere { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; padding: 22px 24px 0; }
-.tessere .larga { grid-column: 1 / -1; min-height: 56px; border: 1.5px dashed #7C909B; border-radius: 16px; color: var(--petrolio); font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.larga { grid-column: 1 / -1; min-height: 56px; border: 1.5px dashed #7C909B; border-radius: 16px; color: var(--petrolio); font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .tessera { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .tessera .miniatura { width: 100%; height: 132px; border-radius: 16px; }
 .tessera .miniatura.piena, .copertina.piena { background: var(--petrolio); color: var(--giallo); }
