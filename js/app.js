@@ -71,11 +71,13 @@ function accedi() {
 
 function registrati() {
   modulo(html`${testaAccesso}<form class="modulo">
+    <p class="tenue">Per iscriverti serve un invito: usa l’email che hai dato a chi ti ha fatto conoscere l’app.</p>
     ${campo('nome', 'Come ti chiami?', 'text', html`autocomplete="given-name" maxlength="40"`)}
     ${campo('email', 'Email', 'email', EMAIL)}
     ${campo('password', 'Password (almeno 8 caratteri)', 'password', NUOVA)}
     <p class="errore" role="alert"></p>
     <button type="submit" class="primario">Crea account</button>
+    <p class="tenue piccolo">Gli altri utenti non vedono quello che salvi. Chi gestisce l’app può invece accedere a email, voti, note e foto, ma non alla tua password. Puoi eliminare tutto dal profilo quando vuoi.</p>
     <p class="fondo"><span class="tenue">Hai già un account?</span><a class="testuale" href="#/accedi">Accedi</a></p>
   </form>`, async (v) => {
     if (await dati.registrati(v.nome.trim(), v.email.trim(), v.password)) return entra();
@@ -84,17 +86,7 @@ function registrati() {
 }
 
 function recupera() {
-  modulo(html`${testaAccesso}<form class="modulo">
-    <h2>Password dimenticata</h2>
-    <p class="tenue">Scrivi la tua email: ti mandiamo un link per sceglierne una nuova.</p>
-    ${campo('email', 'Email', 'email', EMAIL)}
-    <p class="errore" role="alert"></p>
-    <button type="submit" class="primario">Manda il link</button>
-    <a class="testuale" href="#/accedi">Torna all’accesso</a>
-  </form>`, async (v) => {
-    await dati.mandaRecupero(v.email.trim());
-    messaggio('Controlla la tua email', 'Se l’account esiste, riceverai un link per scegliere una nuova password.');
-  });
+  messaggio('Password dimenticata', 'Scrivi a chi ti ha invitato: ti darà una password provvisoria. Dopo l’accesso potrai sceglierne una tua dal profilo, in "Cambia password".');
 }
 
 function messaggio(titolo, testo) {

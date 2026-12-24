@@ -25,6 +25,7 @@ button:disabled { opacity: .6; cursor: default; }
 :focus-visible { outline: 3px solid var(--giallo); outline-offset: 2px; }
 .icona { flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tenue { color: var(--tenue); }
+.piccolo { font-size: 13px; }
 
 /* Vetro: superfici traslucide che lasciano intravedere quello che sta sotto */
 .menu::before, .tondo, dialog, #avviso { -webkit-backdrop-filter: var(--sfoca); backdrop-filter: var(--sfoca); }

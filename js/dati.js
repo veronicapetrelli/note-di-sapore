@@ -27,8 +27,11 @@ const MESSAGGI = {
   validation_failed: 'Controlla l’indirizzo email.',
   signup_disabled: 'La creazione di nuovi account è disattivata.',
 };
+// Risposta di solo_invitati, in supabase/invitati.sql.
+const NON_INVITATA = 'Questa email non è tra gli invitati. Controlla di averla scritta bene o chiedi a chi ti ha invitato.';
 
 function traduci(errore) {
+  if (errore.message?.includes('email_non_invitata')) return new Error(NON_INVITATA);
   if (MESSAGGI[errore.code]) return new Error(MESSAGGI[errore.code]);
   const rete = errore.name === 'AuthRetryableFetchError' || /fetch|network|load failed/i.test(errore.message ?? '');
   if (rete) return new Error('Non riesco a collegarmi. Controlla la connessione. Se non usi l’app da più di una settimana, il database potrebbe essere in pausa: si riattiva da Supabase.');
@@ -66,7 +69,6 @@ export async function registrati(nome, email, password) {
   return Boolean(session);
 }
 
-export const mandaRecupero = (email) => esegui(sb.auth.resetPasswordForEmail(email, { redirectTo: paginaApp }));
 export const nuovaPassword = (password) => esegui(sb.auth.updateUser({ password }));
 
 export async function cambiaPassword(attuale, nuova) {
