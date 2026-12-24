@@ -201,8 +201,8 @@ function attivaRicerca(elenco, disegna = scheda) {
 }
 
 // "Più recente" guarda la data dell'ultima visita; se manca, quella in cui è stata salvata.
+const recenti = (a, b) => giorno(b.visite[0]).localeCompare(giorno(a.visite[0])) || b.visite[0].aggiunto_il.localeCompare(a.visite[0].aggiunto_il);
 function ordinati(elenco) {
-  const recenti = (a, b) => giorno(b.visite[0]).localeCompare(giorno(a.visite[0])) || b.visite[0].aggiunto_il.localeCompare(a.visite[0].aggiunto_il);
   return [...elenco].sort((a, b) => (ordine === 'voto' && (b.voto ?? -1) - (a.voto ?? -1)) || recenti(a, b));
 }
 const ORDINI = { recenti: 'Più recente', voto: 'Voto più alto' };
@@ -322,7 +322,7 @@ function scegliImmagine(r) {
 function scegli(id) {
   const r = archivio.raccolte.find((x) => x.id === id);
   if (!r) return sostituisci('#/raccolte');
-  const tutti = luoghi().sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+  const tutti = luoghi().sort(recenti);
   const dentro = new Set(tutti.filter((l) => l.raccolte.includes(id)).map((l) => l.id));
   const scelti = new Set(dentro);
   const cambiati = () => tutti.filter((l) => dentro.has(l.id) !== scelti.has(l.id));
