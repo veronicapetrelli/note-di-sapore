@@ -55,7 +55,7 @@ button:disabled { opacity: .6; cursor: default; }
 .logo { width: 148px; height: auto; margin-bottom: 4px; }
 .modulo { flex: 1; padding: 28px 24px calc(var(--sotto) + 24px); display: flex; flex-direction: column; gap: 16px; }
 .modulo .destra { align-self: flex-end; margin: -10px 0; font-weight: 500; }
-.modulo .fondo { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.modulo .fondo { position: static; margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 6px; }
 
 /* Struttura delle pagine */
 .pagina { flex: 1; padding-bottom: calc(max(var(--sotto), 14px) + 104px); }
